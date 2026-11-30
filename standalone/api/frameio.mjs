@@ -191,9 +191,15 @@ const actions = {
         if (!b.name || typeof b.name !== 'string' || b.name.length > 80) throw new HttpError(400, 'Bad name', 'input');
         const d = await fio('POST', `/accounts/${acc}/folders/${need(b.parentId, 'folder')}/folders`, { data: { name: b.name } });
         return d.data || d;
+    },
+    // ترتيب: ينقل ملف لمجلد ثاني (ما يمسح شي)
+    async move_file(b) {
+        const acc = await accountId();
+        const d = await fio('PATCH', `/accounts/${acc}/files/${need(b.fileId, 'file')}/move`, { data: { parent_id: need(b.parentId, 'folder') } });
+        return d.data || d;
     }
 };
-const PUBLISH_OK = new Set(['upload_start', 'get', 'media', 'account', 'status', 'create_project', 'create_folder']);
+const PUBLISH_OK = new Set(['upload_start', 'get', 'media', 'account', 'status', 'create_project', 'create_folder', 'move_file']);
 
 async function callback(req, res) {
     const q = req.query || {};
