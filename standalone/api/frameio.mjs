@@ -16,6 +16,8 @@ const FIO = 'https://api.frame.io/v4';
 const FIREBASE_WEB_KEY = 'AIzaSyCBC6_DRCiMwoGPIM1uexpfvXQIaeF-DOc';
 const DB_URL = 'https://socail-media-creation-default-rtdb.firebaseio.com';
 const STORE = `${DB_URL}/video_edit_secure/frameio.json`;
+const ACCESS = `${DB_URL}/video_edit_secure/frameio_access.json`;   // مفتاح الدخول المؤقت (ساعة) مشفّر، عشان ما نطلب أدوبي كل مرة
+const mediaCache = new Map();
 const SCOPES = 'openid,email,profile,offline_access,additional_info.roles';
 
 const tokenCache = new Map();
@@ -112,11 +114,15 @@ async function saveStore(st) {
 
 async function token() {
     if (access && access.until > Date.now() + 60000) return access;
-    const st = await loadStore();
+    const [st, saved] = await Promise.all([loadStore(), fetch(ACCESS).then(r => r.ok ? r.json() : null).catch(() => null)]);
+    if (saved && saved.data && saved.until > Date.now() + 120000) {
+        try { const a = unseal(saved); access = { token: a.token, until: saved.until, account_id: st && st.account_id, email: st && st.email }; return access; } catch (e) {}
+    }
     if (!st || !st.refresh_token) throw new HttpError(409, 'فريم آي أو مو مربوط. اضغط «اربط فريم آي أو»', 'not_connected');
     const d = await ims({ grant_type: 'refresh_token', refresh_token: st.refresh_token });
     if (d.refresh_token && d.refresh_token !== st.refresh_token) await saveStore({ ...st, refresh_token: d.refresh_token });
     access = { token: d.access_token, until: Date.now() + (Number(d.expires_in) || 3600) * 1000, account_id: st.account_id, email: st.email };
+    fetch(ACCESS, { method: 'PUT', body: JSON.stringify({ ...seal({ token: access.token }), until: access.until }) }).catch(() => {});
     return access;
 }
 
@@ -147,12 +153,17 @@ const actions = {
     },
     // رابط مؤقت يشتغل في <video>: الأصل inline، وإذا ما كان جاهز النسخة الخفيفة
     async media(b) {
+        const hit = mediaCache.get(b.fileId);
+        if (hit && hit.until > Date.now()) return hit.v;
         const acc = await accountId();
         const d = await fio('GET', `/accounts/${acc}/files/${need(b.fileId, 'file')}?include=media_links.original,media_links.efficient,media_links.high_quality`);
         const m = (d.data && d.data.media_links) || {};
         const url = (m.original && (m.original.inline_url || m.original.download_url)) || (m.high_quality && m.high_quality.download_url) || (m.efficient && m.efficient.download_url);
         if (!url) throw new HttpError(409, 'الفيديو لسه يتجهّز في فريم آي أو', 'not_ready');
-        return { url, status: d.data && d.data.status };
+        const v = { url, status: d.data && d.data.status };
+        if (mediaCache.size > 300) mediaCache.clear();
+        mediaCache.set(b.fileId, { v, until: Date.now() + 2 * 3600 * 1000 });
+        return v;
     },
     // قراءة بس، لأي مسار تحت الحساب (للقوائم والفحص)
     async get(b) {

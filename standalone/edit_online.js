@@ -18,6 +18,21 @@
   const THUMBS = {}, MEDIA = {}, FIO = {};
   let USER = null, FIOSTATUS = null;
   const q = new URLSearchParams(location.search);
+  // نسخة محفوظة في المتصفح: الشاشة تطلع على طول من آخر مرة، والجديد يوصل بعدها بثواني
+  const CACHE = {
+    get(k) { try { return JSON.parse(localStorage.getItem('tle_' + k)); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem('tle_' + k, JSON.stringify(v)); } catch (e) { try { localStorage.removeItem('tle_' + k); } catch (x) {} } }
+  };
+  const FRESH = {};
+  async function rget(path) {
+    const t = USER ? await USER.getIdToken() : '';
+    const r = await fetch(`${cfg.databaseURL}/${path}.json${t ? '?auth=' + encodeURIComponent(t) : ''}`, { cache: 'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.json();
+  }
+  // شكل مبدئي على طول بدل الشاشة السودا
+  const app0 = document.getElementById('app');
+  if (app0 && !app0.innerHTML.trim()) app0.innerHTML = '<header><h1>شاشة تعديل الفيديوهات</h1></header><div class="home"><p class="empty">لحظة…</p></div>';
 
   const now = () => {
     const d = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Riyadh' }));
@@ -77,9 +92,12 @@
   const ready = new Promise(resolve => {
     auth.onAuthStateChanged(async u => {
       if (!u) { USER = null; gate(); return; }
-      const ok = (await db.ref('agency_users/' + u.uid).once('value')).val() === true;
-      if (!ok) { gate('هذا الحساب مو من فريق الوكالة'); auth.signOut(); return; }
-      USER = u; const g = document.getElementById('gate'); if (g) g.style.display = 'none';
+      USER = u;
+      const check = async () => { try { return (await rget('agency_users/' + u.uid)) === true; } catch (e) { return false; } };
+      const deny = () => { CACHE.set('agency', null); gate('هذا الحساب مو من فريق الوكالة'); auth.signOut(); };
+      if (CACHE.get('agency') === u.uid) { check().then(ok => { if (!ok) deny(); }); }
+      else { if (!(await check())) { deny(); return; } CACHE.set('agency', u.uid); }
+      const g = document.getElementById('gate'); if (g) g.style.display = 'none';
       resolve(u);
     });
   });
@@ -108,17 +126,28 @@
     if (MEDIA[k] && MEDIA[k].until > Date.now()) return MEDIA[k].url;
     const fileId = (FIO[id] || {})[ver];
     if (!fileId) throw Object.assign(new Error('النسخة ' + ver + ' لسه ما انرفعت لفريم آي أو'), { code: 'no_file' });
-    const r = await fio('media', { fileId });
+    const saved = CACHE.get('m_' + fileId);
+    if (saved && saved.until > Date.now()) { MEDIA[k] = saved; return saved.url; }
+    if (!MEDIA[k + '_p']) MEDIA[k + '_p'] = fio('media', { fileId }).finally(() => { delete MEDIA[k + '_p']; });
+    const r = await MEDIA[k + '_p'];
     MEDIA[k] = { url: r.url, until: Date.now() + 2 * 3600 * 1000 };
+    CACHE.set('m_' + fileId, MEDIA[k]);
     return r.url;
   }
 
-  async function bundle(id) {
-    const snap = (await db.ref(`${ROOT}/videos/${id}`).once('value')).val();
-    if (!snap) throw new Error('HTTP 404');
+  function fillThumbs(id) {
+    if (typeof CUR === 'undefined' || !CUR || q.get('v') !== id) return;
+    const th = (THUMBS[id] || {})['v' + VER] || {};
+    document.querySelectorAll('#r-shot .pc.shot').forEach(el => { const s = CUR.shots[+el.dataset.k]; const u = s && th['shot' + s.i + '_jpg']; if (u) el.style.backgroundImage = `url('${u}')`; });
+    const w = document.querySelector('#r-audio img.wave'); if (w && th.wave_png && !w.getAttribute('src')) w.src = th.wave_png;
+  }
+  function loadThumbs(id) {
+    if (!THUMBS[id]) THUMBS[id] = CACHE.get('t_' + id) || {};
+    rget(`${ROOT}/thumbs/${id}`).then(th => { THUMBS[id] = th || {}; CACHE.set('t_' + id, THUMBS[id]); fillThumbs(id); }).catch(() => {});
+  }
+  function shape(snap) {
+    const id = snap.timeline.id;
     FIO[id] = snap.frameio || {};
-    const th = (await db.ref(`${ROOT}/thumbs/${id}`).once('value')).val() || {};
-    THUMBS[id] = th;
     const notes = snap.notes || {};
     const ns = arr(notes.notes), ch = arr(notes.changes);
     ns.forEach(n => { n.desc = describe(n); });
@@ -127,6 +156,12 @@
     ['shots', 'cards', 'fx'].forEach(k => { tl[k] = arr(tl[k]); });
     if (tl.audio) tl.audio.cuts = arr(tl.audio.cuts);
     return { timeline: tl, notes: { notes: ns, changes: ch, submitted: notes.submitted || null }, alts: [], history: hist, progress: snap.progress || null };
+  }
+  async function bundle(id) {
+    const snap = await rget(`${ROOT}/videos/${id}`);
+    if (!snap || !snap.timeline) throw new Error('HTTP 404');
+    CACHE.set('v_' + id, snap);
+    return shape(JSON.parse(JSON.stringify(snap)));
   }
 
   function setProgress(p, pct, step, start) {
@@ -196,6 +231,7 @@
       return '';
     },
     afterDraw() {
+      fillThumbs(q.get('v'));
       const v = document.getElementById('v'); if (!v || v.getAttribute('src')) return;
       const id = q.get('v');
       videoUrl(id, String(VER)).then(u => { const el = document.getElementById('v'); if (el && !el.getAttribute('src')) el.src = u; })
@@ -205,20 +241,32 @@
       await ready;
       let m;
       if (p === '/api/list') {
-        const ix = (await db.ref(`${ROOT}/index`).once('value')).val() || {};
-        return Object.values(ix).sort((a, c) => String(c.updated || '').localeCompare(String(a.updated || '')));
+        const sort = ix => Object.values(ix || {}).sort((a, c) => String(c.updated || '').localeCompare(String(a.updated || '')));
+        const live = rget(`${ROOT}/index`).then(ix => { const old = JSON.stringify(CACHE.get('index')); CACHE.set('index', ix); if (old && old !== JSON.stringify(ix) && typeof home === 'function' && !q.get('v')) home(); return ix; });
+        const c = CACHE.get('index');
+        return sort(c || await live);
       }
       if ((m = /^\/api\/([^/]+)\/progress$/.exec(p))) {
         const id = decodeURIComponent(m[1]);
-        const [pr, ver] = await Promise.all([db.ref(`${ROOT}/videos/${id}/progress`).once('value'), db.ref(`${ROOT}/videos/${id}/timeline/version`).once('value')]);
-        return { progress: pr.val(), version: ver.val(), now: Date.now() / 1000 };
+        const [pr, ver] = await Promise.all([rget(`${ROOT}/videos/${id}/progress`), rget(`${ROOT}/videos/${id}/timeline/version`)]);
+        return { progress: pr, version: ver, now: Date.now() / 1000 };
       }
       if ((m = /^\/api\/([^/]+)\/(note|delete|submit|review)$/.exec(p))) return op(decodeURIComponent(m[1]), m[2], b || {});
       if ((m = /^\/api\/([^/]+)$/.exec(p))) {
         const id = decodeURIComponent(m[1]);
+        loadThumbs(id);
+        const cached = CACHE.get('v_' + id);
+        if (cached && !FRESH[id]) {   // نرسم من آخر نسخة على طول، ونجيب الجديد ونحدّث لو تغيّر شي
+          FRESH[id] = true;
+          const d0 = shape(cached);
+          videoUrl(id, String(d0.timeline.version)).catch(() => {});
+          bundle(id).then(() => { if (JSON.stringify(CACHE.get('v_' + id)) !== JSON.stringify(cached) && typeof load === 'function') { FRESH[id] = 'use-cache'; load(true); } }).catch(() => {});
+          return d0;
+        }
+        if (FRESH[id] === 'use-cache') { FRESH[id] = true; return shape(CACHE.get('v_' + id)); }
         const d = await bundle(id);
-        try { FIOSTATUS = FIOSTATUS || await fio('status'); if (!FIOSTATUS.connected) connectButton(FIOSTATUS.configured ? null : '⚠️ فريم آي أو ناقصه خطوة في Vercel'); } catch (e) {}
-        try { await videoUrl(id, String(d.timeline.version)); } catch (e) {}
+        FRESH[id] = true;
+        videoUrl(id, String(d.timeline.version)).catch(e => { if (e.code === 'not_connected' || e.code === 'not_configured') connectButton(e.code === 'not_configured' ? '⚠️ فريم آي أو ناقصه خطوة في Vercel' : null); });
         return d;
       }
       throw new Error('HTTP 404');
