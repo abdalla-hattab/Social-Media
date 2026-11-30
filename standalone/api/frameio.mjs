@@ -167,9 +167,22 @@ const actions = {
         const d = await fio('POST', `/accounts/${acc}/folders/${need(b.folderId, 'folder')}/files/local_upload`, { data: { name: b.name, file_size: size } });
         return d.data || d;
     },
-    async account() { return { account_id: await accountId(), email: (await token()).email }; }
+    async account() { return { account_id: await accountId(), email: (await token()).email }; },
+    // مشروع عميل جديد بنفس المجلدات الأربعة اللي عند باقي العملاء
+    async create_project(b) {
+        const acc = await accountId();
+        if (!b.name || typeof b.name !== 'string' || b.name.length > 80) throw new HttpError(400, 'Bad name', 'input');
+        const d = await fio('POST', `/accounts/${acc}/workspaces/${need(b.workspaceId, 'workspace')}/projects`, { data: { name: b.name } });
+        return d.data || d;
+    },
+    async create_folder(b) {
+        const acc = await accountId();
+        if (!b.name || typeof b.name !== 'string' || b.name.length > 80) throw new HttpError(400, 'Bad name', 'input');
+        const d = await fio('POST', `/accounts/${acc}/folders/${need(b.parentId, 'folder')}/folders`, { data: { name: b.name } });
+        return d.data || d;
+    }
 };
-const PUBLISH_OK = new Set(['upload_start', 'get', 'media', 'account', 'status']);
+const PUBLISH_OK = new Set(['upload_start', 'get', 'media', 'account', 'status', 'create_project', 'create_folder']);
 
 async function callback(req, res) {
     const q = req.query || {};
