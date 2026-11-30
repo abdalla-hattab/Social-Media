@@ -177,6 +177,10 @@
     let msg = 'انحفظت';
     const by = (USER && USER.email) || '';
     await ref.transaction(cur => {
+      msg = 'انحفظت';
+      // فايربيس ينادي هذي أول مرة بقيمة فاضية قبل ما توصل البيانات الحقيقية؛ لو رجّعنا «لا شي»
+      // يلغي العملية كلها (هذا اللي كان يخلي «أرسل» يقول ما فيه ملاحظات). نرجّع فاضي فيعيدها بالبيانات الصح.
+      if (cur === null && kind !== 'note') return null;
       cur = cur || {};
       const ns = arr(cur.notes), ch = arr(cur.changes);
       if (kind === 'note') {
