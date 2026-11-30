@@ -197,9 +197,17 @@ const actions = {
         const acc = await accountId();
         const d = await fio('PATCH', `/accounts/${acc}/files/${need(b.fileId, 'file')}/move`, { data: { parent_id: need(b.parentId, 'folder') } });
         return d.data || d;
+    },
+    // فريم آي أو يسحب الملف بنفسه من رابط درايف مباشر (ما ينزل شي على جهازنا)
+    async remote_upload(b) {
+        const acc = await accountId();
+        if (!b.name || typeof b.name !== 'string' || b.name.length > 200) throw new HttpError(400, 'Bad name', 'input');
+        if (typeof b.url !== 'string' || !/^https:\/\/drive\.usercontent\.google\.com\/download\?id=[A-Za-z0-9_-]+&export=download&confirm=t$/.test(b.url)) throw new HttpError(400, 'Bad url', 'input');
+        const d = await fio('POST', `/accounts/${acc}/folders/${need(b.folderId, 'folder')}/files/remote_upload`, { data: { name: b.name, source_url: b.url } });
+        return d.data || d;
     }
 };
-const PUBLISH_OK = new Set(['upload_start', 'get', 'media', 'account', 'status', 'create_project', 'create_folder', 'move_file']);
+const PUBLISH_OK = new Set(['upload_start', 'get', 'media', 'account', 'status', 'create_project', 'create_folder', 'move_file', 'remote_upload']);
 
 async function callback(req, res) {
     const q = req.query || {};
