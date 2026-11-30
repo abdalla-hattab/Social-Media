@@ -103,6 +103,7 @@
   });
 
   async function fio(action, body) {
+    await ready;
     const t = await USER.getIdToken();
     const r = await fetch('/api/frameio', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t }, body: JSON.stringify(Object.assign({ action }, body || {})) });
     const d = await r.json().catch(() => ({}));
@@ -152,7 +153,7 @@
     const ns = arr(notes.notes), ch = arr(notes.changes);
     ns.forEach(n => { n.desc = describe(n); });
     const tl = snap.timeline; tl.versions = arr(tl.versions);
-    const hist = {}; Object.entries(snap.history || {}).forEach(([v, h]) => { h.shots = arr(h.shots); h.cards = arr(h.cards); h.fx = arr(h.fx); hist[v] = h; });
+    const hist = {}; Object.entries(snap.history || {}).forEach(([v, h]) => { if (!h) return; h.shots = arr(h.shots); h.cards = arr(h.cards); h.fx = arr(h.fx); hist[v] = h; });
     ['shots', 'cards', 'fx'].forEach(k => { tl[k] = arr(tl[k]); });
     if (tl.audio) tl.audio.cuts = arr(tl.audio.cuts);
     return { timeline: tl, notes: { notes: ns, changes: ch, submitted: notes.submitted || null }, alts: [], history: hist, progress: snap.progress || null };
@@ -238,11 +239,13 @@
         .catch(e => { if (e.code === 'not_connected' || e.code === 'not_configured') connectButton(); else if (typeof toast === 'function') toast(e.message, 1); });
     },
     async api(p, b) {
-      await ready;
       let m;
+      const vm = /^\/api\/([^/]+)$/.exec(p);
+      const early = p === '/api/list' ? CACHE.get('index') : (vm && !FRESH[decodeURIComponent(vm[1])] ? CACHE.get('v_' + decodeURIComponent(vm[1])) : null);
+      if (!early) await ready;
       if (p === '/api/list') {
         const sort = ix => Object.values(ix || {}).sort((a, c) => String(c.updated || '').localeCompare(String(a.updated || '')));
-        const live = rget(`${ROOT}/index`).then(ix => { const old = JSON.stringify(CACHE.get('index')); CACHE.set('index', ix); if (old && old !== JSON.stringify(ix) && typeof home === 'function' && !q.get('v')) home(); return ix; });
+        const live = ready.then(() => rget(`${ROOT}/index`)).then(ix => { const old = JSON.stringify(CACHE.get('index')); CACHE.set('index', ix); if (old && old !== JSON.stringify(ix) && typeof home === 'function' && !q.get('v')) home(); return ix; });
         const c = CACHE.get('index');
         return sort(c || await live);
       }
@@ -254,13 +257,14 @@
       if ((m = /^\/api\/([^/]+)\/(note|delete|submit|review)$/.exec(p))) return op(decodeURIComponent(m[1]), m[2], b || {});
       if ((m = /^\/api\/([^/]+)$/.exec(p))) {
         const id = decodeURIComponent(m[1]);
-        loadThumbs(id);
+        if (!THUMBS[id]) THUMBS[id] = CACHE.get('t_' + id) || {};
+        ready.then(() => loadThumbs(id));
         const cached = CACHE.get('v_' + id);
         if (cached && !FRESH[id]) {   // نرسم من آخر نسخة على طول، ونجيب الجديد ونحدّث لو تغيّر شي
           FRESH[id] = true;
           const d0 = shape(cached);
           videoUrl(id, String(d0.timeline.version)).catch(() => {});
-          bundle(id).then(() => { if (JSON.stringify(CACHE.get('v_' + id)) !== JSON.stringify(cached) && typeof load === 'function') { FRESH[id] = 'use-cache'; load(true); } }).catch(() => {});
+          ready.then(() => bundle(id)).then(() => { if (JSON.stringify(CACHE.get('v_' + id)) !== JSON.stringify(cached) && typeof load === 'function') { FRESH[id] = 'use-cache'; load(true); } }).catch(() => {});
           return d0;
         }
         if (FRESH[id] === 'use-cache') { FRESH[id] = true; return shape(CACHE.get('v_' + id)); }
