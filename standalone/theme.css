@@ -1233,6 +1233,26 @@ h1, h2, h3, h4, h5 {
     box-sizing: border-box;
 }
 
+.sm-archive-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 100%;
+    box-sizing: border-box;
+    margin: 0 0 8px;
+    padding: 6px 16px;
+    border-radius: 9999px;
+    border: 1px dashed var(--line-2);
+    background: transparent;
+    color: var(--ink-3);
+    font: 600 13px var(--font);
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+}
+.sm-archive-btn:hover { background: var(--surface-sunk); color: var(--ink-2); }
+
 /* The circle now shows how many videos were done this month */
 .sm-client-pill-count {
     display: inline-flex;

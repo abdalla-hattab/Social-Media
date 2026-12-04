@@ -100,7 +100,7 @@
     // ---------- Data ----------
 
     function clientBoards() {
-        return boards.filter(b => b && b.type === 'social_scheduler').slice(2).filter(b => !b.isInactive);
+        return boards.filter(b => b && b.type === 'social_scheduler').slice(2).filter(b => !b.isInactive && !b.isArchived);
     }
     function findBoard(id) { return boards.find(b => b && b.id === id); }
     function findCard(boardId, cardId) {

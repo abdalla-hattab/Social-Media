@@ -667,6 +667,83 @@ const appContainer = document.getElementById('appContainer');
 window.globalDeleteTargetId = null;
 window.globalDeleteStepCount = 0;
 
+// Archive: the client leaves the pill grid and the Publish tab but keeps all its data;
+// it comes back from «الأرشيف», where permanent delete also lives
+window.archiveSocialClient = function(boardId) {
+    const board = boards.find(b => b.id === boardId);
+    if (!board) return;
+    board.isArchived = true;
+    board.archivedAt = Date.now();
+    if (activeBoardId === boardId) {
+        const next = boards.filter(b => b.type === 'social_scheduler').slice(2).find(b => !b.isArchived && !b.isInactive)
+            || boards.filter(b => b.type === 'social_scheduler').find(b => !b.isArchived);
+        if (next) {
+            activeBoardId = next.id;
+            localStorage.setItem('ai_active_board', activeBoardId);
+        }
+    }
+    saveState();
+    render();
+    if (typeof showToast === 'function') showToast(`«${board.title}» انحط بالأرشيف. بترجعه من زر «الأرشيف».`);
+};
+
+window.restoreSocialClient = function(boardId) {
+    const board = boards.find(b => b.id === boardId);
+    if (!board) return;
+    delete board.isArchived;
+    delete board.archivedAt;
+    saveState();
+    render();
+    if (typeof showToast === 'function') showToast(`«${board.title}» رجع للقائمة ✓`);
+};
+
+window.openClientArchive = function() {
+    let am = document.getElementById('clientArchiveModal');
+    if (!am) {
+        am = document.createElement('div');
+        am.id = 'clientArchiveModal';
+        am.className = 'modal-overlay';
+        document.body.appendChild(am);
+        am.addEventListener('click', e => {
+            if (e.target === am || e.target.closest('[data-archive-close]')) { am.classList.remove('active'); return; }
+            const restore = e.target.closest('[data-restore]');
+            if (restore) { window.restoreSocialClient(restore.dataset.restore); window.openClientArchive(); return; }
+            const del = e.target.closest('[data-delete-forever]');
+            if (del) {
+                const b = boards.find(x => x.id === del.dataset.deleteForever);
+                am.classList.remove('active');
+                if (b) window.promptSecureDelete(b.id, b.title);
+            }
+        });
+    }
+    const archived = boards.filter(b => b.type === 'social_scheduler' && b.isArchived)
+        .sort((a, b) => (b.archivedAt || 0) - (a.archivedAt || 0));
+    if (!archived.length) { am.classList.remove('active'); return; }
+    const fmt = t => t ? new Date(t).toLocaleDateString('ar', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+    am.innerHTML = `
+        <div class="modal-content sm-archive-modal" style="max-width: 440px;" dir="rtl">
+            <div class="modal-header">
+                <h3>أرشيف العملاء</h3>
+                <button class="icon-btn" data-archive-close aria-label="سكّر">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                </button>
+            </div>
+            <div class="modal-body" style="display: flex; flex-direction: column; gap: 10px; padding-top: 8px; margin-bottom: 0;">
+                <p style="margin: 0 0 4px; font-size: 13px; color: #64748b;">العملاء هون مخفيين من القائمة، وكل بياناتهم محفوظة.</p>
+                ${archived.map(b => `
+                    <div class="sm-archive-row" style="display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid #e2e8f0; border-radius: 12px; background: #fff;">
+                        <div style="flex: 1; min-width: 0;">
+                            <div style="font-weight: 700; color: #1e293b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${window.smEscapeHTML ? window.smEscapeHTML(b.title || '') : b.title}</div>
+                            ${b.archivedAt ? `<div style="font-size: 12px; color: #94a3b8;">انأرشف ${fmt(b.archivedAt)}</div>` : ''}
+                        </div>
+                        <button data-restore="${b.id}" style="padding: 7px 14px; border-radius: 8px; border: none; background: #6c5cff; color: #fff; font-weight: 700; cursor: pointer; font-family: inherit;">رجّعه</button>
+                        <button data-delete-forever="${b.id}" title="حذف نهائي بدون رجعة" style="padding: 7px 10px; border-radius: 8px; border: none; background: #fee2e2; color: #dc2626; font-weight: 700; cursor: pointer; font-family: inherit;">احذف نهائياً</button>
+                    </div>`).join('')}
+            </div>
+        </div>`;
+    am.classList.add('active');
+};
+
 window.promptSecureDelete = function(bId, bTitle) {
     if (boards.length <= 1) {
         alert("لا يمكنك حذف المساحة الوحيدة المتبقية.");
@@ -6334,7 +6411,7 @@ function renderSocialSchedulerApp(activeBoard) {
                         </div>
                     </div>
                     <div class="modal-footer" style="padding-top: 16px; margin-top: 16px; border-top: 1px solid #edf2f7; display: flex; justify-content: space-between; gap: 8px;">
-                        <button id="renameClientDeleteBtn" style="padding: 8px 16px; border-radius: 6px; border: none; background: #fee2e2; color: #dc2626; cursor: pointer; font-weight: 600; display: flex; align-items: center; gap: 6px;">حذف العميل</button>
+                        <button id="renameClientArchiveBtn" title="بيختفي من القائمة وبتقدر ترجّعه من زر الأرشيف" style="padding: 8px 16px; border-radius: 6px; border: none; background: #f1f5f9; color: #475569; cursor: pointer; font-weight: 600; display: flex; align-items: center; gap: 6px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="5" rx="1.5"></rect><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9"></path><path d="M10 13h4"></path></svg>أرشفة العميل</button>
                         <div style="display: flex; gap: 8px;">
                             <button id="renameClientConfirmBtn" style="padding: 8px 16px; border-radius: 6px; border: none; background: #f97316; color: white; cursor: pointer; font-weight: 600;">حفظ</button>
                             <button onclick="document.getElementById('renameClientModal').classList.remove('active')" style="padding: 8px 16px; border-radius: 6px; border: none; background: #edf2f7; color: #4a5568; cursor: pointer; font-weight: 600;">إلغاء</button>
@@ -6385,9 +6462,9 @@ function renderSocialSchedulerApp(activeBoard) {
             }
         };
         
-        document.getElementById('renameClientDeleteBtn').onclick = (e) => {
+        document.getElementById('renameClientArchiveBtn').onclick = () => {
             rnModal.classList.remove('active');
-            window.promptSecureDelete(board.id, board.title);
+            window.archiveSocialClient(board.id);
         };
         
         rnModal.classList.add('active');
@@ -6440,7 +6517,7 @@ function renderSocialSchedulerApp(activeBoard) {
         <div style="display: flex; gap: 8px; padding: 2px 0; align-items: flex-start; width: 100%;">
             <div id="socialClientTabs" style="flex: 1; text-align: right;">
             ${(() => {
-                let clients = socialBoards.slice(2);
+                let clients = socialBoards.slice(2).filter(b => !b.isArchived);
                 clients.sort((a, b) => {
                     if (a.isInactive && !b.isInactive) return 1;
                     if (!a.isInactive && b.isInactive) return -1;
@@ -6676,6 +6753,13 @@ function renderSocialSchedulerApp(activeBoard) {
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
                     إضافة عميل
                 </button>
+                ${(() => {
+                    const archivedCount = socialBoards.slice(2).filter(b => b.isArchived).length;
+                    return archivedCount && !window.isClientView ? `<button class="sm-non-draggable sm-archive-btn" onclick="window.openClientArchive();" title="العملاء المؤرشفين">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="5" rx="1.5"></rect><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9"></path><path d="M10 13h4"></path></svg>
+                    الأرشيف (${archivedCount})
+                </button>` : '';
+                })()}
             </div>
         </div>
     `;

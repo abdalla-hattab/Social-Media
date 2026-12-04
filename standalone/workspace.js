@@ -65,7 +65,7 @@
 
     // Active client boards, in the same order as the client pills (the first two social boards are the agency's own)
     function clientBoards() {
-        return boards.filter(b => b && b.type === 'social_scheduler').slice(2).filter(b => !b.isInactive);
+        return boards.filter(b => b && b.type === 'social_scheduler').slice(2).filter(b => !b.isInactive && !b.isArchived);
     }
 
     // Where a post is in the workflow: an explicit stage set from the stages board wins, then the
