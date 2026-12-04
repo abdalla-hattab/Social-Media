@@ -233,11 +233,16 @@ h1, h2, h3, h4, h5 {
     color: #ffffff !important;
 }
 
+/* Inactive clients: muted but still easy to read */
 .sm-client-pill.is-inactive {
-    background: transparent !important;
-    border-style: dashed !important;
+    background: var(--surface-sunk) !important;
+    border: 1px dashed var(--line-2) !important;
     box-shadow: none !important;
+    opacity: 1 !important;
+    filter: none !important;
 }
+.sm-client-pill.is-inactive .sm-client-pill-btn { color: #4b5568 !important; }
+.sm-client-pill.is-inactive:hover .sm-client-pill-btn { color: var(--ink) !important; }
 
 .sm-client-pill-btn {
     font-weight: 600 !important;

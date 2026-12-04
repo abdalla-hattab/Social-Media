@@ -6379,6 +6379,16 @@ function renderSocialSchedulerApp(activeBoard) {
         }
     };
 
+    // Right-click on a client opens the same month popup as double-clicking its number
+    // (a finger long-press is left to the drag-to-reorder)
+    window.openClientPopupFromMenu = function(e, boardId) {
+        e.preventDefault();
+        if (window.isClientView || (e.pointerType && e.pointerType !== 'mouse')) return;
+        const open = document.getElementById('clientEmojiPopup');
+        if (open && open.dataset.boardId === boardId) return;
+        window.toggleClientEmojiPopup(e, boardId);
+    };
+
     window.renameSocialClient = function(e, id) {
         e.stopPropagation();
         const board = boards.find(b => b.id === id);
@@ -6698,7 +6708,7 @@ function renderSocialSchedulerApp(activeBoard) {
                 }
 
                 return `
-                <div data-id="${b.id}" class="sm-client-pill mood-${b.clientSentiment || 'grey'}${isActive ? ' is-active' : ''}${b.isInactive ? ' is-inactive' : ''}" style="display: inline-flex; margin-left: 8px; margin-bottom: 8px; vertical-align: top; background: ${bg}; border: ${border}; box-shadow: ${shadow}; align-items:center; border-radius: ${btnRadius}; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); position:relative; padding-right: 12px; ${b.isInactive ? 'opacity: 0.6; filter: grayscale(0.8);' : ''}">
+                <div data-id="${b.id}" class="sm-client-pill mood-${b.clientSentiment || 'grey'}${isActive ? ' is-active' : ''}${b.isInactive ? ' is-inactive' : ''}" oncontextmenu="window.openClientPopupFromMenu(event, '${b.id}')" style="display: inline-flex; margin-left: 8px; margin-bottom: 8px; vertical-align: top; background: ${bg}; border: ${border}; box-shadow: ${shadow}; align-items:center; border-radius: ${btnRadius}; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); position:relative; padding-right: 12px;">
                     <div class="sm-client-pill-emoji" style="cursor: pointer; display: flex; align-items: center; justify-content: center; ${b.isInactive ? '' : 'border-radius: 50%;'}" onclick="window.switchSocialClient('${b.id}')" ondblclick="window.toggleClientEmojiPopup(event, '${b.id}')">
                         ${emojiOrLabelHtml}
                     </div>
