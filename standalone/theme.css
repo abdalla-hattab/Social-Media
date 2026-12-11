@@ -1545,3 +1545,11 @@ h1, h2, h3, h4, h5 {
 .sm-head-menu .sm-hero-link--edit { color: var(--ink-2) !important; }
 .sm-hero-link--rules svg { color: #8b5cf6; }
 .sm-hero-link--team svg, .sm-hero-link--edit svg { color: #6c5cff; }
+.sm-contract-elapsed {
+    font-weight: 700;
+    font-size: 13px;
+    color: #15803d;
+    background: #dcfce7;
+    border-radius: 999px;
+    padding: 3px 10px;
+}

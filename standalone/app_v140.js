@@ -291,6 +291,28 @@ function agencyIdToken() {
     return auth.currentUser.getIdToken();
 }
 
+// كم مرّ من بداية العقد لليوم (المشرف 2026-12-12)
+window.smElapsedSince = function (dateStr) {
+    const m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(dateStr || '');
+    if (!m) return '';
+    const start = new Date(+m[1], +m[2] - 1, +m[3]);
+    const now = new Date(); now.setHours(0, 0, 0, 0);
+    if (start > now) {
+        const left = Math.round((start - now) / 86400000);
+        return 'يبدأ بعد ' + smDaysWord(left);
+    }
+    let months = (now.getFullYear() - start.getFullYear()) * 12 + (now.getMonth() - start.getMonth());
+    let anchor = new Date(start.getFullYear(), start.getMonth() + months, start.getDate());
+    if (anchor > now) { months -= 1; anchor = new Date(start.getFullYear(), start.getMonth() + months, start.getDate()); }
+    const days = Math.round((now - anchor) / 86400000);
+    if (!months && !days) return 'بدأ اليوم';
+    const parts = [];
+    if (months) parts.push(months === 1 ? 'شهر' : months === 2 ? 'شهرين' : months <= 10 ? months + ' شهور' : months + ' شهر');
+    if (days) parts.push(smDaysWord(days));
+    return 'مرّ ' + parts.join(' و');
+};
+function smDaysWord(d) { return d === 1 ? 'يوم' : d === 2 ? 'يومين' : d <= 10 ? d + ' أيام' : d + ' يوم'; }
+
 // Header menu: the icon opens it (supervisor 2026-12-11: «اخفيهم… خليهم يظهروا لما انا اضغط على الايقونة»)
 window.toggleSmHeadMenu = function (e) {
     if (e) e.stopPropagation();
@@ -5537,6 +5559,7 @@ window.generatePipelineHtml = function(board) {
                         </div>
                         <span style="letter-spacing: 0.2px;">تاريخ بداية هذا العقد:</span> 
                         <span class="sm-contract-date-value" style="font-weight: 800; font-size: 14px; letter-spacing: 0.5px; background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">${board.contractStartDate}</span>
+                        ${window.smElapsedSince ? `<span class="sm-contract-elapsed">${window.smElapsedSince(board.contractStartDate)}</span>` : ''}
                     </div>
                  </div>`;
     }
@@ -7260,7 +7283,7 @@ function renderSocialSchedulerApp(activeBoard) {
                 <!-- Right Column (Tabs & Buttons) -->
                 <div style="display: flex; flex-direction: column; gap: 12px; min-width: 0;">
                     ${tabsHtml}
-                    <div class="sm-share-row" style="display: flex; gap: 8px; width: 100%;">
+                    <div class="sm-share-row sm-later" style="display: flex; gap: 8px; width: 100%;">
                         <button class="sm-action-btn" title="مشاركة خطة المحتوى" style="display:flex; align-items:center; justify-content:center; gap:6px; padding: 8px 12px; font-weight: 700; color: #475569; background: white; border: 1px solid #e2e8f0; border-radius: 9px; white-space: nowrap; transition: all 0.2s; box-shadow: 0 1px 2px rgba(0,0,0,0.05); font-family: inherit; font-size: 13px; flex: 1;" onmouseover="this.style.background='#f8fafc'; this.style.color='#0f172a'; this.style.borderColor='#cbd5e1';" onmouseout="this.style.background='white'; this.style.color='#475569'; this.style.borderColor='#e2e8f0';" onclick="window.generateDirectShareLink('${activeBoard.id}', this, event, 'content_plan')">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
                             1. مشاركة خطة المحتوى
@@ -7669,8 +7692,8 @@ function renderSocialSchedulerApp(activeBoard) {
                     <div class="sm-sidebar-header" style="display:flex; align-items:flex-start; justify-content:space-between; border-bottom:2px solid #f1f5f9; padding-bottom:20px; margin-bottom:20px;">
                         <button class="sm-close-sidebar" onclick="document.querySelector('.sm-sidebar').classList.remove('active')" style="background: none; border: none; color: #475569; font-size: 24px; cursor: pointer; padding: 0 0 12px 12px; margin-left: auto;">&times;</button>
                         <div class="sm-selected-date-text" style="display:flex; flex-direction:column; gap:4px; align-items:flex-start; text-align:right;">
-                            <h3 style="margin:0; font-size:22px; font-weight:800; color:#0f172a;">${dayNamesArabic[defaultSelectedDate.getDay()]}</h3>
-                            <p style="margin:0; font-size:15px; font-weight:600; color:#64748b;">${defaultSelectedDate.getDate()} ${monthNamesArabic[currentMonth]}</p>
+                            <h3 class="sm-later" style="margin:0; font-size:22px; font-weight:800; color:#0f172a;">${dayNamesArabic[defaultSelectedDate.getDay()]}</h3>
+                            <p class="sm-later" style="margin:0; font-size:15px; font-weight:600; color:#64748b;">${defaultSelectedDate.getDate()} ${monthNamesArabic[currentMonth]}</p>
                             <div style="display:flex; gap:8px; margin-top:6px;">
                                 ${['facebook', 'instagram', 'twitter', 'linkedin', 'tiktok', 'snapchat'].map(platform => {
                                     const colors = {facebook: '#0ea5e9', instagram: '#ec4899', twitter: '#0f172a', linkedin: '#2563eb', tiktok: '#18181b', snapchat: '#ca8a04'};
@@ -8518,8 +8541,8 @@ function renderSocialSchedulerApp(activeBoard) {
                         </button>`;
                     }).join('');
                     sidebarBody.innerHTML = `<div class="sm-day-panel">
-                        ${dayItems || '<div class="sm-day-empty">لا يوجد منشورات بهذا اليوم</div>'}
-                        ${window.isClientView ? '' : '<button type="button" class="sm-day-add-post" onclick="window.openCreatePostModal()">＋ إضافة منشور لهذا اليوم</button>'}
+                        ${dayItems || ''}
+                        ${window.isClientView ? '' : '<button type="button" class="sm-day-add-post sm-later" onclick="window.openCreatePostModal()">＋ إضافة منشور لهذا اليوم</button>'}
                     </div>`;
                 }
 
