@@ -1564,3 +1564,52 @@ h1, h2, h3, h4, h5 {
     color: #a16207;
     pointer-events: none;
 }
+
+/* 2026-12-12 المشرف: اسم العميل يمين وتاريخ العقد يسار، والخطوات متصلة ورا بعض */
+.sm-client-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    width: 100%;
+    margin-bottom: 6px;
+}
+.sm-client-head-name {
+    font-size: 26px;
+    font-weight: 800;
+    color: var(--ink, #0f172a);
+}
+.sm-pipeline-container {
+    align-items: center;
+    row-gap: 10px !important;
+    column-gap: 4px !important;
+}
+.sm-pipeline-stage {
+    display: inline-flex !important;
+    align-items: center;
+    gap: 8px;
+}
+.sm-pipeline-stage.past::before { display: none !important; }
+.sm-step-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #ffffff;
+    color: #64748b;
+    font-size: 12px;
+    font-weight: 800;
+    border: 1px solid #e2e8f0;
+}
+.sm-pipeline-stage.past .sm-step-num { background: #10b981; color: #fff; border-color: #10b981; }
+.sm-pipeline-stage.active .sm-step-num { background: #fff; color: #5b4cf0; border-color: #fff; }
+.sm-step-arrow {
+    color: #cbd5e1;
+    font-size: 18px;
+    font-weight: 800;
+    line-height: 1;
+    padding: 0 2px;
+}
+.sm-step-arrow.is-done { color: #10b981; }

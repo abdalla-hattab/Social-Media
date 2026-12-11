@@ -5493,6 +5493,7 @@ window.generatePipelineHtml = function(board) {
 
     let html = `<div class="sm-contract-section" style="display: flex; flex-direction: column; width: 100%; margin: 16px 0 24px 0;">`;
     html += `<div class="sm-pipeline-wrapper" style="padding: 16px 24px; background: white; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05), 0 2px 4px -1px rgba(0,0,0,0.03); display: flex; flex-direction: column; gap: 16px; border: 1px solid #f1f5f9; position: relative;">`;
+    let smContractPill = '';
     if (board.contractStartDate) {
         let diffDaysStr = '';
         const parts = board.contractStartDate.split('-');
@@ -5552,7 +5553,7 @@ window.generatePipelineHtml = function(board) {
         const cursorStyle = window.isClientView ? 'default' : 'pointer';
         const clickHandler = window.isClientView ? '' : `onclick="window.editContract(${curY}, ${curM})"`;
 
-        html += `<div style="display: flex; justify-content: center; width: 100%; margin-bottom: 4px;">
+        smContractPill = `
                     <div ${clickHandler} class="sm-contract-date-pill" style="cursor: ${cursorStyle}; display: inline-flex; align-items: center; gap: 10px; padding: 6px 16px; background: white; border: 1px solid #e2e8f0; border-radius: 999px; font-size: 13px; font-weight: 600; color: #334155; box-shadow: 0 4px 15px -3px rgba(0,0,0,0.05); white-space: nowrap; transition: all 0.2s;" onmouseover="if(!window.isClientView){this.style.transform='scale(1.02)'; this.style.borderColor='#cbd5e1';}" onmouseout="if(!window.isClientView){this.style.transform='scale(1)'; this.style.borderColor='#e2e8f0';}">
                         <div style="display: flex; align-items: center; justify-content: center; width: 26px; height: 26px; background: #f8fafc; border-radius: 50%; border: 1px solid #f1f5f9;">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
@@ -5560,9 +5561,13 @@ window.generatePipelineHtml = function(board) {
                         <span style="letter-spacing: 0.2px;">تاريخ بداية هذا العقد:</span> 
                         <span class="sm-contract-date-value" style="font-weight: 800; font-size: 14px; letter-spacing: 0.5px; background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">${board.contractStartDate}</span>
                         ${window.smElapsedSince ? `<span class="sm-contract-elapsed">${window.smElapsedSince(board.contractStartDate)}</span>` : ''}
-                    </div>
-                 </div>`;
+                    </div>`;
     }
+    // اسم العميل يمين وتاريخ العقد يسار (المشرف 2026-12-12: «ماني عارف مين اللي أنا عم باتطلّع عليه»)
+    html += `<div class="sm-client-head">
+                <div class="sm-client-head-name">${window.smEscapeHTML ? window.smEscapeHTML(board.title || '') : (board.title || '')}</div>
+                ${smContractPill}
+             </div>`;
     html += `<div style="display: flex; align-items: flex-start; width: 100%;">`;
     
     html += `
@@ -5625,9 +5630,11 @@ window.generatePipelineHtml = function(board) {
                  data-time='${tooltipTimeStr}'
                  onmouseenter="window.showSmTooltip(this)"
                  onmouseleave="window.hideSmTooltip()">
-                ${stage}
+                <span class="sm-step-num">${isPast ? '✓' : index + 1}</span>${stage}
             </div>
         `;
+        // سهم بين كل خطوة واللي بعدها (المشرف 2026-12-12: «تبان كأنها خطوات متصلة… واحدة ورا التانية»)
+        if (index < stages.length - 1) html += `<span class="sm-step-arrow${isPast ? ' is-done' : ''}" aria-hidden="true">←</span>`;
     });
 
     html += `</div>`; 
