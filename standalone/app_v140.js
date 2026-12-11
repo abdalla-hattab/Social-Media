@@ -291,6 +291,29 @@ function agencyIdToken() {
     return auth.currentUser.getIdToken();
 }
 
+// Header menu: the icon opens it (supervisor 2026-12-11: «اخفيهم… خليهم يظهروا لما انا اضغط على الايقونة»)
+window.toggleSmHeadMenu = function (e) {
+    if (e) e.stopPropagation();
+    const m = document.getElementById('smHeadMenu');
+    if (!m) return;
+    const open = !m.classList.contains('is-open');
+    m.classList.toggle('is-open', open);
+    m.onclick = (ev) => { if (ev.target.closest('button, a')) setTimeout(window.closeSmHeadMenu, 0); };
+    if (open) setTimeout(() => document.addEventListener('pointerdown', window.__smHeadOutside, true), 0);
+    else document.removeEventListener('pointerdown', window.__smHeadOutside, true);
+};
+window.closeSmHeadMenu = function () {
+    const m = document.getElementById('smHeadMenu');
+    if (m) m.classList.remove('is-open');
+    document.removeEventListener('pointerdown', window.__smHeadOutside, true);
+};
+window.__smHeadOutside = function (ev) {
+    const m = document.getElementById('smHeadMenu');
+    if (!m) return;
+    if (m.contains(ev.target) || (ev.target.closest && ev.target.closest('.sm-title-icon'))) return;
+    window.closeSmHeadMenu();
+};
+
 window.agencySignOut = function() {
     auth.signOut().then(() => location.reload());
 };
@@ -6930,14 +6953,15 @@ function renderSocialSchedulerApp(activeBoard) {
             <!-- Title & Icon -->
             <div style="display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 6px; border-radius: 8px; outline: none; box-shadow: none;">
                 <div style="display: flex; align-items: center; gap: 12px; flex-shrink: 0;">
-                    <div class="sm-title-icon" onclick="window.openSocialRulesModal()" title="انقر لضبط وتعديل قواعد النشر" style="cursor: pointer; display: flex; align-items: center; padding: 4px; border-radius: 50%; transition: background 0.2s;" onmouseover="this.style.background='rgba(0,0,0,0.06)'" onmouseout="this.style.background='transparent'">
+                    <div class="sm-title-icon" onclick="window.toggleSmHeadMenu && window.toggleSmHeadMenu(event)" title="القائمة: الفريق، شاشة التعديل، مراجعة الفيديوهات، قواعد النشر، خروج" style="cursor: pointer; display: flex; align-items: center; padding: 4px; border-radius: 50%; transition: background 0.2s;" onmouseover="this.style.background='rgba(0,0,0,0.06)'" onmouseout="this.style.background='transparent'">
                         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#f97316" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polygon points="10 8 16 12 10 16 10 8"></polygon></svg>
                     </div>
                     <div class="sm-title-text" style="display: flex; align-items: center; gap: 8px;">
                         <h2 class="sm-app-title" style="font-size: 20px; font-weight: 800; color: #1a202c; margin: 0; outline: none; padding: 2px 6px; border-radius: 4px;">لوحة تنظيم خدمة السوشال ميديا</h2>
                     </div>
                 </div>
-                <div style="display: flex; gap: 8px;">
+                <div class="sm-head-menu" id="smHeadMenu" role="menu">
+                    <!-- 2026-12-11 المشرف: هالأزرار تطلع بس لما يضغط الأيقونة -->
                     <!-- Team members (team.js) -->
                     ${window.isClientView ? '' : `<button type="button" onclick="window.openTeamModal && window.openTeamModal()" class="sm-hero-link sm-hero-link--team" title="أضف أو شيل أعضاء الفريق" style="display: flex; align-items: center; gap: 8px; background: white; color: #475569; padding: 8px 14px; border-radius: 8px; font-weight: 700; font-size: 14px; border: 1px solid #e2e8f0; cursor: pointer; font-family: inherit;">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20a6.5 6.5 0 0 1 13 0"></path><path d="M16 4.5a3.5 3.5 0 0 1 0 7"></path><path d="M18 14a6 6 0 0 1 3.5 6"></path></svg>
@@ -6953,12 +6977,18 @@ function renderSocialSchedulerApp(activeBoard) {
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="13" height="14" rx="2"></rect><path d="M16 10l5-3v10l-5-3"></path><path d="M7.5 12l2 2 3.5-4"></path></svg>
                         مراجعة الفيديوهات
                     </button>`}
+                    <!-- Publishing rules (was the icon's old action) -->
+                    ${window.isClientView ? '' : `<button type="button" onclick="window.closeSmHeadMenu(); window.openSocialRulesModal()" class="sm-hero-link sm-hero-link--rules" title="قواعد النشر" style="display: flex; align-items: center; gap: 8px; font-family: inherit; cursor: pointer;">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
+                        قواعد النشر
+                    </button>`}
                     <!-- Sign out -->
                     <button type="button" onclick="window.agencySignOut()" class="sm-hero-link sm-hero-link--logout" title="تسجيل الخروج" style="display: flex; align-items: center; gap: 8px; background: white; color: #475569; padding: 8px 14px; border-radius: 8px; font-weight: 700; font-size: 14px; border: 1px solid #e2e8f0; cursor: pointer; font-family: inherit;">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
                         خروج
                     </button>
-                    <!-- Description Button -->
+                    <!-- 2026-12-11 المشرف شالها من الشاشة (Description، Trello، Frame.io)، الكود محفوظ هنا:
+                    <!~~ Description Button ~~>
                     <a href="https://description.masaratkobra.com" target="_blank" class="sm-hero-link sm-hero-link--description" style="display: flex; align-items: center; gap: 8px; background: #673de6; color: white; padding: 8px 16px; border-radius: 8px; font-weight: 700; text-decoration: none; font-size: 14px; border: 1px solid #5a35cc; box-shadow: 0 4px 6px rgba(0,0,0,0.1); transition: all 0.2s;" onmouseover="this.style.background='#5a35cc'; this.style.transform='translateY(-1px)'" onmouseout="this.style.background='#673de6'; this.style.transform='translateY(0)'" title="الذهاب إلى Description">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
@@ -6969,14 +6999,14 @@ function renderSocialSchedulerApp(activeBoard) {
                         </svg>
                         Description
                     </a>
-                    <!-- Ads System (Trello) Button -->
+                    <!~~ Ads System (Trello) Button ~~>
                     <a href="https://trello.com/b/PQ3Zdn0R/ads-value-stream-a-system-for-every-client-to-make-monthly-20000-sar" target="_blank" class="sm-hero-link sm-hero-link--ads" style="display: flex; align-items: center; gap: 8px; background: #1e3252; color: white; padding: 8px 16px; border-radius: 8px; font-weight: 700; text-decoration: none; font-size: 14px; border: 1px solid #162640; box-shadow: 0 4px 6px rgba(0,0,0,0.1); transition: all 0.2s;" onmouseover="this.style.background='#162640'; this.style.transform='translateY(-1px)'" onmouseout="this.style.background='#1e3252'; this.style.transform='translateY(0)'" title="الذهاب إلى Ads System">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
                             <path d="M19.5 2H4.5C3.119 2 2 3.119 2 4.5V19.5C2 20.881 3.119 22 4.5 22H19.5C20.881 22 22 20.881 22 19.5V4.5C22 3.119 20.881 2 19.5 2ZM10.5 17.5C10.5 17.776 10.276 18 10 18H5C4.724 18 4.5 17.776 4.5 17.5V5.5C4.5 5.224 4.724 5 5 5H10C10.276 5 10.5 5.224 10.5 5.5V17.5ZM19.5 12.5C19.5 12.776 19.276 13 19 13H14C13.724 13 13.5 12.776 13.5 12.5V5.5C13.5 5.224 13.724 5 14 5H19C19.276 5 19.5 5.224 19.5 5.5V12.5Z" />
                         </svg>
                         Ads System
                     </a>
-                    <!-- Frame.io Button -->
+                    <!~~ Frame.io Button ~~>
                     <a href="https://next.frame.io/" target="_blank" class="sm-hero-link sm-hero-link--frameio" style="display: flex; align-items: center; gap: 8px; background: #0f172a; color: white; padding: 8px 16px; border-radius: 8px; font-weight: 700; text-decoration: none; font-size: 14px; border: 1px solid #334155; box-shadow: 0 4px 6px rgba(0,0,0,0.1); transition: all 0.2s;" onmouseover="this.style.background='#1e293b'; this.style.transform='translateY(-1px)'" onmouseout="this.style.background='#0f172a'; this.style.transform='translateY(0)'" title="الذهاب إلى Frame.io">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <rect x="2" y="2" width="20" height="20" rx="2.5" ry="2.5"></rect>
@@ -6984,6 +7014,7 @@ function renderSocialSchedulerApp(activeBoard) {
                         </svg>
                         Frame.io
                     </a>
+                    -->
                 </div>
             </div>
 
@@ -7234,23 +7265,23 @@ function renderSocialSchedulerApp(activeBoard) {
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
                             1. مشاركة خطة المحتوى
                         </button>
-                        <button class="sm-action-btn" title="مشاركة السكربتات" style="display:flex; align-items:center; justify-content:center; gap:6px; padding: 8px 12px; font-weight: 700; color: #475569; background: white; border: 1px solid #e2e8f0; border-radius: 9px; white-space: nowrap; transition: all 0.2s; box-shadow: 0 1px 2px rgba(0,0,0,0.05); font-family: inherit; font-size: 13px; flex: 1;" onmouseover="this.style.background='#f8fafc'; this.style.color='#0f172a'; this.style.borderColor='#cbd5e1';" onmouseout="this.style.background='white'; this.style.color='#475569'; this.style.borderColor='#e2e8f0';" onclick="window.generateDirectShareLink('${activeBoard.id}', this, event, 'script_plan')">
+                        <button class="sm-action-btn sm-later" title="مشاركة السكربتات" style="display:flex; align-items:center; justify-content:center; gap:6px; padding: 8px 12px; font-weight: 700; color: #475569; background: white; border: 1px solid #e2e8f0; border-radius: 9px; white-space: nowrap; transition: all 0.2s; box-shadow: 0 1px 2px rgba(0,0,0,0.05); font-family: inherit; font-size: 13px; flex: 1;" onmouseover="this.style.background='#f8fafc'; this.style.color='#0f172a'; this.style.borderColor='#cbd5e1';" onmouseout="this.style.background='white'; this.style.color='#475569'; this.style.borderColor='#e2e8f0';" onclick="window.generateDirectShareLink('${activeBoard.id}', this, event, 'script_plan')">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
                             2. مشاركة السكربتات
                         </button>
-                        <button class="sm-action-btn" title="فتح مساحة العميل في صفحة جديدة" style="display:flex; align-items:center; justify-content:center; gap:6px; padding: 8px 12px; font-weight: 700; color: #475569; background: white; border: 1px solid #e2e8f0; border-radius: 9px; white-space: nowrap; transition: all 0.2s; box-shadow: 0 1px 2px rgba(0,0,0,0.05); font-family: inherit; font-size: 13px; flex: 1;" onmouseover="this.style.background='#f8fafc'; this.style.color='#0f172a'; this.style.borderColor='#cbd5e1';" onmouseout="this.style.background='white'; this.style.color='#475569'; this.style.borderColor='#e2e8f0';" onclick="window.generateDirectShareLink('${activeBoard.id}', this, event, 'publishing_plan')">
+                        <button class="sm-action-btn sm-later" title="فتح مساحة العميل في صفحة جديدة" style="display:flex; align-items:center; justify-content:center; gap:6px; padding: 8px 12px; font-weight: 700; color: #475569; background: white; border: 1px solid #e2e8f0; border-radius: 9px; white-space: nowrap; transition: all 0.2s; box-shadow: 0 1px 2px rgba(0,0,0,0.05); font-family: inherit; font-size: 13px; flex: 1;" onmouseover="this.style.background='#f8fafc'; this.style.color='#0f172a'; this.style.borderColor='#cbd5e1';" onmouseout="this.style.background='white'; this.style.color='#475569'; this.style.borderColor='#e2e8f0';" onclick="window.generateDirectShareLink('${activeBoard.id}', this, event, 'publishing_plan')">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
                             3. مشاركة خطة النشر
                         </button>
-                        <button class="sm-action-btn" title="رابط تصويت العميل على الفيديوهات ونتائجه" style="display:flex; align-items:center; justify-content:center; gap:6px; padding: 8px 12px; font-weight: 700; color: #475569; background: white; border: 1px solid #e2e8f0; border-radius: 9px; white-space: nowrap; transition: all 0.2s; box-shadow: 0 1px 2px rgba(0,0,0,0.05); font-family: inherit; font-size: 13px; flex: 1;" onmouseover="this.style.background='#f8fafc'; this.style.color='#0f172a'; this.style.borderColor='#cbd5e1';" onmouseout="this.style.background='white'; this.style.color='#475569'; this.style.borderColor='#e2e8f0';" onclick="window.openVideoVotesModal('${activeBoard.id}')">
+                        <button class="sm-action-btn sm-later" title="رابط تصويت العميل على الفيديوهات ونتائجه" style="display:flex; align-items:center; justify-content:center; gap:6px; padding: 8px 12px; font-weight: 700; color: #475569; background: white; border: 1px solid #e2e8f0; border-radius: 9px; white-space: nowrap; transition: all 0.2s; box-shadow: 0 1px 2px rgba(0,0,0,0.05); font-family: inherit; font-size: 13px; flex: 1;" onmouseover="this.style.background='#f8fafc'; this.style.color='#0f172a'; this.style.borderColor='#cbd5e1';" onmouseout="this.style.background='white'; this.style.color='#475569'; this.style.borderColor='#e2e8f0';" onclick="window.openVideoVotesModal('${activeBoard.id}')">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
                             4. موافقة الفيديوهات
                         </button>
                     </div>
                 </div>
                 
-                <!-- Left Column (Notes) -->
-                <div style="flex: 1; display: flex;">
+                <!-- Left Column (Notes): المشرف 2026-12-11 شالها من الشاشة -->
+                <div class="sm-later" style="flex: 1; display: flex;">
                     <!-- Client Notes Textarea -->
                     <textarea class="sm-notes-input" placeholder="اكتب ملاحظاتك الخاصة بهذا العميل هنا" style="flex: 1; min-height: 86px; padding: 10px 16px; border: 1px solid #e2e8f0; border-radius: 9px; outline: none; font-size: 14px; background: #f8fafc; color: #334155; font-family: inherit; box-shadow: inset 0 1px 2px rgba(0,0,0,0.02); transition: all 0.2s; resize: vertical; line-height: 1.6;" onfocus="this.style.background='white'; this.style.borderColor='#cbd5e1'; this.style.boxShadow='0 0 0 2px rgba(14,165,233,0.1)';" onblur="this.style.background='#f8fafc'; this.style.borderColor='#e2e8f0'; this.style.boxShadow='inset 0 1px 2px rgba(0,0,0,0.02)';" onchange="const b = typeof boards !== 'undefined' ? boards.find(b=>b.id==='${activeBoard.id}') : null; if(b){ b.clientNotes = this.value; if(typeof saveState === 'function') saveState(); }">${(activeBoard.clientNotes || '').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</textarea>
                 </div>
