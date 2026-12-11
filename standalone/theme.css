@@ -1553,3 +1553,14 @@ h1, h2, h3, h4, h5 {
     border-radius: 999px;
     padding: 3px 10px;
 }
+.sm-start-tag {
+    position: absolute;
+    top: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    white-space: nowrap;
+    font-size: 12px;
+    font-weight: 800;
+    color: #a16207;
+    pointer-events: none;
+}

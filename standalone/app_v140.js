@@ -5684,7 +5684,7 @@ window.generatePipelineHtml = function(board) {
         }
     }
 
-    let monthsHtml = `<div class="sm-months-row" style="display: flex; flex-wrap: nowrap; overflow-x: auto; justify-content: space-between; align-items: center; gap: 5px; margin-top: 16px; border-top: 1px dashed #cbd5e1; padding-top: 16px; padding-bottom: 4px; width: 100%;">`;
+    let monthsHtml = `<div class="sm-months-row" style="display: flex; flex-wrap: nowrap; overflow-x: auto; justify-content: space-between; align-items: center; gap: 5px; margin-top: 16px; border-top: 1px dashed #cbd5e1; padding-top: 30px; padding-bottom: 4px; width: 100%;">`;
     monthsHtml += contractHtml;
     
     const currentRealMonth = new Date().getMonth();
@@ -5738,11 +5738,13 @@ window.generatePipelineHtml = function(board) {
             else if (j === 3 && k !== 13) suffix = 'rd';
             
             contentHtml = `
-                <span class="sm-month-day" style="font-size: 16px; font-weight: 900; color: ${color}; margin-bottom: 2px;">${contractStartDay}<span style="font-size: 11px;">${suffix}</span></span>
-                <span class="sm-month-name" style="font-size: 13px; font-weight: 700; color: ${color};">${m}</span>
+                <span class="sm-month-day" style="font-size: 17px; font-weight: 900; color: #a16207; margin-bottom: 1px;">${contractStartDay}</span>
+                <span class="sm-month-name" style="font-size: 13px; font-weight: 700; color: #a16207;">${m}</span>
             `;
         }
         let badgeHtml = '';
+        // كلمة فوق دائرة بداية العقد (المشرف 2026-12-12: «تكتب فوقها بنفس اللون… غامق»)
+        if (isStart) badgeHtml += `<div class="sm-start-tag">بداية العقد</div>`;
         const qty = (board.monthlyQuantities && board.monthlyQuantities[idx]) || 0;
         if (qty > 0) {
             badgeHtml += `
