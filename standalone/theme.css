@@ -1677,6 +1677,14 @@ h1, h2, h3, h4, h5 {
 .sm-track-tile-foot { font-size: 13px; font-weight: 700; color: var(--t); }
 .sm-track-tile.is-going .sm-track-tile-foot { color: #b45309; }
 
+/* «المطلوب» boxes: tap to change the required count */
+.sm-track-req { --t: var(--accent-ink); font: inherit; text-align: start; border: 1px dashed var(--accent-ring); background: var(--accent-soft); cursor: pointer; }
+.sm-track-req .sm-track-tile-num b { color: var(--accent-ink); }
+.sm-track-req .sm-track-tile-foot { color: var(--ink-3); font-weight: 600; }
+.sm-track-req.is-unset { border-color: #f5c46b; background: #fffbeb; }
+.sm-track-req.is-unset .sm-track-tile-num b { color: #b45309; }
+.sm-track-req.is-unset .sm-track-tile-foot { color: #b45309; font-weight: 700; }
+
 /* The social icons now live in the card, so the day panel doesn't repeat them */
 html:not(.sm-client-mode) .sm-sidebar-socials { display: none !important; }
 
@@ -1691,9 +1699,21 @@ html:not(.sm-client-mode) .sm-sidebar-socials { display: none !important; }
     .sm-track-social { width: 44px; height: 44px; }
     .sm-track-tile-num b { font-size: 26px; }
 
-    /* Steps: only the current one, the rest behind a button */
-    .sm-pipeline-wrapper:not(.is-expanded) .sm-pipeline-stage:not(.active),
-    .sm-pipeline-wrapper:not(.is-expanded) .sm-step-arrow { display: none !important; }
+    /* Steps: the current one and the next one, joined by a down arrow; the rest behind a button */
+    .sm-pipeline-wrapper:not(.is-expanded) .sm-pipeline-stage:not(.active):not(.is-next),
+    .sm-pipeline-wrapper:not(.is-expanded) .sm-step-arrow:not(.is-next-arrow) { display: none !important; }
+    .sm-pipeline-container .sm-step-arrow {
+        display: flex; align-items: center; justify-content: center; gap: 6px;
+        width: 100%; padding: 0; font-size: 0 !important; line-height: 1;
+    }
+    .sm-pipeline-container .sm-step-arrow::before { content: '↓'; font-size: 20px; font-weight: 800; }
+    .sm-pipeline-container .sm-step-arrow.is-next-arrow { color: var(--accent); }
+    .sm-pipeline-container .sm-step-arrow.is-next-arrow::after { content: 'الخطوة الجاية'; font-size: 12px; font-weight: 700; color: var(--accent-ink); }
+    .sm-pipeline-stage.is-next {
+        background: var(--surface-solid) !important; border: 1.5px dashed var(--accent-ring) !important;
+        color: var(--ink) !important;
+    }
+    .sm-pipeline-stage.is-next .sm-step-num { border-color: var(--accent-ring); color: var(--accent-ink); }
     .sm-steps-toggle {
         display: block; width: 100%; margin-top: 4px; padding: 10px; border-radius: 12px;
         border: 1px dashed var(--accent-ring); background: var(--accent-soft); color: var(--accent-ink);
@@ -1707,16 +1727,31 @@ html:not(.sm-client-mode) .sm-sidebar-socials { display: none !important; }
     .sm-tabs-container { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 100% !important; overflow: visible !important; }
     .sm-tabs-container .sm-tab { justify-content: center; white-space: nowrap; font-size: 13px; padding: 10px 8px !important; }
 
-    /* Months: all twelve visible, six per row */
-    .sm-months-row { flex-wrap: wrap !important; overflow: visible !important; justify-content: center !important; row-gap: 10px !important; }
-    .sm-months-row > .sm-month-circle { flex: 0 0 calc((100% - 25px) / 6) !important; min-width: 0 !important; max-width: none !important; }
-    .sm-months-row > :not(.sm-month-circle) { flex: 1 1 100% !important; }
+    /* Months: one sliding strip of small pills; the open month sits in the middle */
+    .sm-months-row {
+        flex-wrap: nowrap !important; overflow-x: auto !important; overflow-y: hidden !important;
+        justify-content: flex-start !important; gap: 8px !important;
+        padding: 26px 0 8px !important; margin-top: 14px !important;
+        scroll-snap-type: x proximity; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+        -webkit-mask-image: linear-gradient(to left, transparent, #000 18px, #000 calc(100% - 18px), transparent);
+                mask-image: linear-gradient(to left, transparent, #000 18px, #000 calc(100% - 18px), transparent);
+    }
+    .sm-months-row::-webkit-scrollbar { display: none; }
+    /* Room at both ends, so the first and last month aren't cut by the fade */
+    .sm-months-row::before, .sm-months-row::after { content: ''; flex: 0 0 14px; }
+    .sm-months-row > .sm-month-circle {
+        flex: 0 0 auto !important; aspect-ratio: auto !important; height: 42px; min-width: 0 !important; max-width: none !important;
+        padding: 0 16px; border-radius: 999px !important; flex-direction: row !important; gap: 5px;
+        scroll-snap-align: center; transform: none !important;
+    }
+    .sm-months-row > .sm-month-circle .sm-month-name { font-size: 14px !important; white-space: nowrap; }
+    .sm-months-row > .sm-month-circle .sm-month-day { font-size: 14px !important; margin: 0 !important; }
+    .sm-months-row .sm-start-tag { top: -20px; font-size: 11px; }
+    /* «المطلوب في العقد» is already in the tracking card */
+    .sm-months-row > .sm-contract-req { display: none !important; }
 }
 /* The tracking card already names the client, so the steps card doesn't repeat it */
 html:not(.sm-client-mode) .sm-client-head-name { display: none !important; }
-@media (max-width: 768px) {
-    .sm-months-row { row-gap: 24px !important; }
-}
 
 /* Team view is tracking only (supervisor 2026-12-13): no calendar, no tabs
    (الجدولة والنشر، الإحصائيات، ربط الحسابات، سجل النشر), no day panel.

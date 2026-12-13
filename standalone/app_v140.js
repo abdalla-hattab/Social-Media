@@ -770,6 +770,11 @@ window.smTrackCardHtml = function(board) {
             <div class="sm-track-tile-foot">${foot}</div>
         </div>`;
     };
+    const reqTile = (label, icon, n) => `<button type="button" class="sm-track-tile sm-track-req${n ? '' : ' is-unset'}" onclick="window.editContract(${stats.year}, ${stats.month}, '${board.id}')" title="اضغط لتعديل المطلوب">
+            <div class="sm-track-tile-label">${icon} المطلوب ${label}</div>
+            <div class="sm-track-tile-num"><b>${n || '—'}</b><span>${n ? 'هالشهر' : 'مش محدد'}</span></div>
+            <div class="sm-track-tile-foot">${n ? 'حسب العقد' : 'اضغط وحدّده'}</div>
+        </button>`;
     return `<section class="sm-track" aria-label="متابعة ${esc(board.title)}">
         <div class="sm-track-head">
             <div class="sm-track-name">${esc(board.title)}</div>
@@ -780,7 +785,7 @@ window.smTrackCardHtml = function(board) {
             <div class="sm-track-month">شغل ${monthNames[stats.month]} ${stats.year}
                 <button type="button" class="sm-track-edit" onclick="window.editContract(${stats.year}, ${stats.month}, '${board.id}')">تعديل المطلوب</button>
             </div>
-            <div class="sm-track-tiles">${tile('فيديوهات', '🎬', stats.videos)}${tile('صور', '🖼️', stats.images)}</div>
+            <div class="sm-track-tiles">${tile('فيديوهات', '🎬', stats.videos)}${tile('صور', '🖼️', stats.images)}${reqTile('فيديوهات', '🎬', stats.videos.required)}${reqTile('صور', '🖼️', stats.images.required)}</div>
         </div>
     </section>`;
 };
@@ -5658,6 +5663,7 @@ window.generatePipelineHtml = function(board) {
         let className = "sm-pipeline-stage";
         if (isActive) className += " active";
         else if (isPast) className += " past";
+        else if (index === activeIndex + 1) className += " is-next";
 
         let tooltipTimeStr = "";
         
@@ -5708,7 +5714,7 @@ window.generatePipelineHtml = function(board) {
             </div>
         `;
         // سهم بين كل خطوة واللي بعدها (المشرف 2026-12-12: «تبان كأنها خطوات متصلة… واحدة ورا التانية»)
-        if (index < stages.length - 1) html += `<span class="sm-step-arrow${isPast ? ' is-done' : ''}" aria-hidden="true">←</span>`;
+        if (index < stages.length - 1) html += `<span class="sm-step-arrow${isPast ? ' is-done' : ''}${isActive ? ' is-next-arrow' : ''}" aria-hidden="true">←</span>`;
     });
 
     html += `</div>`; 
@@ -8326,6 +8332,19 @@ function renderSocialSchedulerApp(activeBoard) {
     appContainer.style.display = 'none';
     void appContainer.offsetHeight; 
     appContainer.style.display = '';
+
+    // Phones: the months are one sliding strip; bring the open month to the middle
+    // (again once the font has loaded, since that changes the pill widths)
+    window.smCenterOpenMonth = function() {
+        if (!(window.matchMedia && window.matchMedia('(max-width: 768px)').matches)) return;
+        const row = document.querySelector('.sm-months-row');
+        const sel = row && row.querySelector('.sm-month-circle.is-selected');
+        if (!row || !sel) return;
+        const r = row.getBoundingClientRect(), c = sel.getBoundingClientRect();
+        row.scrollLeft += (c.left + c.width / 2) - (r.left + r.width / 2);
+    };
+    window.smCenterOpenMonth();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => requestAnimationFrame(window.smCenterOpenMonth));
 
     const socialClientTabsEl = document.getElementById('socialClientTabs');
     if (socialClientTabsEl && !window.isClientView) {
