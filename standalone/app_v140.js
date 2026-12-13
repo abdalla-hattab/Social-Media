@@ -898,6 +898,7 @@ window.smTrackCardHtml = function(board) {
             <div class="sm-track-tile-num"><b>${s.done}</b><span>من ${s.required || '—'}</span></div>
             <div class="sm-track-bar"><i style="width:${pct}%"></i></div>
             <div class="sm-track-tile-foot">${foot}</div>
+            ${s.approved === null || s.approved === undefined ? '' : `<div class="sm-track-tile-ok">✅ موافق عليه ${s.approved}</div>`}
         </button>`;
     };
     const reqTile = (label, icon, n) => `<button type="button" class="sm-track-tile sm-track-req${n ? '' : ' is-unset'}" onclick="window.smOpenRequiredSheet('${board.id}', '${label === 'صور' ? 'images' : 'videos'}', ${stats.year}, ${stats.month})" title="اضغط لتعديل المطلوب">
@@ -6195,6 +6196,10 @@ window.getClientMonthStats = function(board) {
     const calVideos = posts.filter(c => c.postType === 'video').length;
     const videos = { done: pick(manual.videos, calVideos), required: parseInt(contract.videos, 10) || 0 };
     const images = { done: pick(manual.images, posts.length - calVideos), required: parseInt(contract.images, 10) || 0 };
+    // How many of this month's work the client approved (filled from the client's own words)
+    const okMonth = (board.monthlyApproved && board.monthlyApproved[`${year}-${month}`]) || {};
+    videos.approved = pick(okMonth.videos, null);
+    images.approved = pick(okMonth.images, null);
     const total = videos.done + images.done;
     const hasRequirement = videos.required > 0 || images.required > 0;
     const allMet = videos.done >= videos.required && images.done >= images.required;
