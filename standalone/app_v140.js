@@ -6949,9 +6949,8 @@ function renderSocialSchedulerApp(activeBoard) {
                     setTimeout(() => document.addEventListener('click', closeHandler), 10);
                 };
 
-                const monthStats = window.getClientMonthStats(b);
-                const statsTitle = `هذا الشهر: ${monthStats.videos.done}${monthStats.videos.required ? ' من ' + monthStats.videos.required : ''} فيديو، ${monthStats.images.done}${monthStats.images.required ? ' من ' + monthStats.images.required : ''} صورة (اضغط مرتين للتفاصيل)`;
-                let emojiOrLabelHtml = `<span class="sm-client-pill-count ${monthStats.state}" title="${statsTitle}">${monthStats.total}</span>`;
+                // No count next to the name (supervisor 2026-12-13); only inactive clients get a label
+                let emojiOrLabelHtml = '';
                 if (b.isInactive) {
                     emojiOrLabelHtml = `<span style="font-size: 11px; font-weight: 700; color: #64748b; background: #f1f5f9; padding: 2px 6px; border-radius: 12px; margin-right: 2px;">غير نشط</span>`;
                 }
