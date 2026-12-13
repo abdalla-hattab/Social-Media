@@ -744,6 +744,119 @@ window.smOpenClientSocial = function(event, boardId, platform) {
     if (typeof window.smHandleSocialActionClick === 'function') window.smHandleSocialActionClick(event, platform, false, `social_link_${boardId}_${platform}`, '');
 };
 
+// «المطلوب» for one type (videos or images) of one month: a sheet with − and +
+window.smOpenRequiredSheet = function(boardId, kind, year, month) {
+    const board = boards.find(b => b.id === boardId);
+    if (!board) return;
+    const old = document.getElementById('smReqSheet');
+    if (old) old.remove();
+    const monthKey = `${year}-${month}`;
+    const cur = (board.monthlyContract && board.monthlyContract[monthKey]) || { images: 0, videos: 0 };
+    const isVid = kind === 'videos';
+    let value = parseInt(cur[kind], 10) || 0;
+    const startValue = value;
+    let done = 0;
+    try {
+        const saved = window.activeSocialMonthView;
+        window.activeSocialMonthView = { year, month };
+        done = window.getClientMonthStats(board)[kind].done;
+        window.activeSocialMonthView = saved;
+    } catch (e) {}
+    const monthNames = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+    const esc = v => (window.smEscapeHTML ? window.smEscapeHTML(v || '') : String(v || ''));
+    const icon = isVid
+        ? '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="14" height="14" rx="3"/><path d="m16.5 10 5-3v10l-5-3"/></svg>'
+        : '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4.5-4.5L5 21"/></svg>';
+    const unit = n => isVid ? (n >= 3 && n <= 10 ? 'فيديوهات' : 'فيديو') : (n >= 3 && n <= 10 ? 'صور' : 'صورة');
+
+    const wrap = document.createElement('div');
+    wrap.id = 'smReqSheet';
+    wrap.className = 'sm-req-overlay' + (isVid ? ' is-videos' : ' is-images');
+    wrap.innerHTML = `
+        <div class="sm-req-sheet" role="dialog" aria-modal="true" aria-labelledby="smReqTitle">
+            <div class="sm-req-grip" aria-hidden="true"></div>
+            <button type="button" class="sm-req-close" aria-label="إغلاق">✕</button>
+            <div class="sm-req-head">
+                <div class="sm-req-icon">${icon}</div>
+                <div>
+                    <div class="sm-req-title" id="smReqTitle">المطلوب ${isVid ? 'فيديوهات' : 'صور'}</div>
+                    <div class="sm-req-sub">${esc(board.title)} · ${monthNames[month]} ${year}</div>
+                </div>
+            </div>
+            <div class="sm-req-stepper">
+                <button type="button" class="sm-req-step is-minus" data-d="-1" aria-label="أنقص واحد">−</button>
+                <div class="sm-req-value">
+                    <input class="sm-req-num" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" aria-label="العدد المطلوب" value="${value}">
+                    <div class="sm-req-unit">${unit(value)} هالشهر</div>
+                </div>
+                <button type="button" class="sm-req-step is-plus" data-d="1" aria-label="زيد واحد">+</button>
+            </div>
+            <div class="sm-req-done">انعمل لحد هلّق: <b>${done}</b></div>
+            <button type="button" class="sm-req-save">حفظ</button>
+        </div>`;
+    document.body.appendChild(wrap);
+    requestAnimationFrame(() => wrap.classList.add('is-open'));
+
+    const input = wrap.querySelector('.sm-req-num');
+    const unitEl = wrap.querySelector('.sm-req-unit');
+    const minus = wrap.querySelector('.is-minus');
+    const paint = (bump) => {
+        input.value = value;
+        unitEl.textContent = `${unit(value)} هالشهر`;
+        minus.disabled = value <= 0;
+        if (bump) { input.classList.remove('is-bump'); void input.offsetWidth; input.classList.add('is-bump'); }
+    };
+    const step = d => {
+        const next = Math.max(0, Math.min(999, value + d));
+        if (next === value) return;
+        value = next;
+        if (navigator.vibrate) navigator.vibrate(8);
+        paint(true);
+    };
+    wrap.querySelectorAll('.sm-req-step').forEach(btn => {
+        const d = parseInt(btn.dataset.d, 10);
+        let holdT = null, repT = null, held = false;
+        const stop = () => { clearTimeout(holdT); clearInterval(repT); };
+        // Hold the button to keep counting
+        btn.addEventListener('pointerdown', () => { held = false; stop(); holdT = setTimeout(() => { held = true; repT = setInterval(() => step(d), 90); }, 450); });
+        ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => btn.addEventListener(ev, stop));
+        btn.addEventListener('click', () => { if (held) { held = false; return; } step(d); });
+    });
+    input.addEventListener('input', () => {
+        input.value = input.value.replace(/[^0-9٠-٩]/g, '').replace(/[٠-٩]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c));
+        value = Math.min(999, parseInt(input.value, 10) || 0);
+        unitEl.textContent = `${unit(value)} هالشهر`;
+        minus.disabled = value <= 0;
+    });
+    input.addEventListener('focus', () => input.select());
+    input.addEventListener('blur', () => paint(false));
+
+    const close = () => {
+        document.removeEventListener('keydown', onKey);
+        wrap.classList.remove('is-open');
+        setTimeout(() => wrap.remove(), 220);
+    };
+    const save = () => {
+        if (value !== startValue) {
+            // A Firebase sync while the sheet was open replaces the board objects, so look it up again
+            const b = boards.find(x => x.id === boardId) || board;
+            if (!b.monthlyContract) b.monthlyContract = {};
+            const prev = b.monthlyContract[monthKey] || { images: 0, videos: 0 };
+            b.monthlyContract[monthKey] = { images: parseInt(prev.images, 10) || 0, videos: parseInt(prev.videos, 10) || 0, [kind]: value };
+            window.saveState();
+            render();
+            if (typeof showToast === 'function') showToast(`المطلوب صار ${value} ${unit(value)}`);
+        }
+        close();
+    };
+    const onKey = e => { if (e.key === 'Escape') close(); else if (e.key === 'Enter') save(); };
+    document.addEventListener('keydown', onKey);
+    wrap.addEventListener('click', e => { if (e.target === wrap) close(); });
+    wrap.querySelector('.sm-req-close').addEventListener('click', close);
+    wrap.querySelector('.sm-req-save').addEventListener('click', save);
+    paint(false);
+};
+
 window.smTrackCardHtml = function(board) {
     if (!board || board.type !== 'social_scheduler') return '';
     const esc = v => (window.smEscapeHTML ? window.smEscapeHTML(v || '') : String(v || ''));
@@ -770,7 +883,8 @@ window.smTrackCardHtml = function(board) {
             <div class="sm-track-tile-foot">${foot}</div>
         </div>`;
     };
-    const reqTile = (label, icon, n) => `<button type="button" class="sm-track-tile sm-track-req${n ? '' : ' is-unset'}" onclick="window.editContract(${stats.year}, ${stats.month}, '${board.id}')" title="اضغط لتعديل المطلوب">
+    const reqTile = (label, icon, n) => `<button type="button" class="sm-track-tile sm-track-req${n ? '' : ' is-unset'}" onclick="window.smOpenRequiredSheet('${board.id}', '${label === 'صور' ? 'images' : 'videos'}', ${stats.year}, ${stats.month})" title="اضغط لتعديل المطلوب">
+            <span class="sm-track-req-edit" aria-hidden="true">−&nbsp;+</span>
             <div class="sm-track-tile-label">${icon} المطلوب ${label}</div>
             <div class="sm-track-tile-num"><b>${n || '—'}</b><span>${n ? 'هالشهر' : 'مش محدد'}</span></div>
             <div class="sm-track-tile-foot">${n ? 'حسب العقد' : 'اضغط وحدّده'}</div>
@@ -782,9 +896,7 @@ window.smTrackCardHtml = function(board) {
         </div>
         <div class="sm-track-socials">${socials}</div>
         <div class="sm-track-progress">
-            <div class="sm-track-month">شغل ${monthNames[stats.month]} ${stats.year}
-                <button type="button" class="sm-track-edit" onclick="window.editContract(${stats.year}, ${stats.month}, '${board.id}')">تعديل المطلوب</button>
-            </div>
+            <div class="sm-track-month">شغل ${monthNames[stats.month]} ${stats.year}</div>
             <div class="sm-track-tiles">${tile('فيديوهات', '🎬', stats.videos)}${tile('صور', '🖼️', stats.images)}${reqTile('فيديوهات', '🎬', stats.videos.required)}${reqTile('صور', '🖼️', stats.images.required)}</div>
         </div>
     </section>`;
