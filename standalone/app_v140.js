@@ -79,8 +79,8 @@ if (superShortId) {
                 }
 
                 if (parts.length >= 1) {
+                    // Not saved: the dashboard keeps opening the client the team picked last
                     activeBoardId = parts[0];
-                    localStorage.setItem('ai_active_board', activeBoardId);
                 }
                 if (parts.length >= 2) window.shortClientMonth = parts[1];
                 if (parts.length >= 3) window.shortClientYear = parts[2];
@@ -155,10 +155,8 @@ if (shortC) {
         window.shortClientYear = parts.pop();
         window.shortClientMonth = parts.pop();
         activeBoardId = parts.join('-');
-        localStorage.setItem('ai_active_board', activeBoardId);
     } else if (parts.length >= 1) {
         activeBoardId = parts[0];
-        localStorage.setItem('ai_active_board', activeBoardId);
     }
     // Old link format without a secret: no longer opens
     window.clientLinkError = true;
@@ -711,6 +709,81 @@ const appContainer = document.getElementById('appContainer');
 
 window.globalDeleteTargetId = null;
 window.globalDeleteStepCount = 0;
+
+// Where a client is in this month's steps (the month the calendar shows)
+window.getClientStage = function(board) {
+    const now = new Date();
+    const y = window.activeSocialMonthView ? window.activeSocialMonthView.year : now.getFullYear();
+    const m = window.activeSocialMonthView ? window.activeSocialMonthView.month : now.getMonth();
+    const stages = (board.pipeline && board.pipeline.stages) || [];
+    const pl = (board.monthlyPipelines && board.monthlyPipelines[`${y}-${m}`]) || board.pipeline || {};
+    const index = Math.max(0, Math.min(pl.activeStageIndex || 0, Math.max(stages.length - 1, 0)));
+    return { index, total: stages.length, name: stages[index] || '', done: stages.length > 0 && index === stages.length - 1 };
+};
+
+// The client's social media accounts: tap to open the account, or add the link when it's missing
+const SM_TRACK_SOCIALS = [
+    { id: 'instagram', name: 'إنستغرام', color: '#e1306c', bg: '#fdeef4', svg: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6" fill="currentColor"/></svg>' },
+    { id: 'tiktok', name: 'تيك توك', color: '#111827', bg: '#eef0f3', svg: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"/></svg>' },
+    { id: 'snapchat', name: 'سناب شات', color: '#a16207', bg: '#fef9c3', svg: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M16.9 7.8a4.9 4.9 0 0 0-9.8 0c0 4.3-.2 6.4-4.1 8.1 2 .9 2 .9 3 3 3 0 4 2 6 2s3-2 6-2c1-2.1 1-2.1 3-3-3.9-1.7-4.1-3.8-4.1-8.1z"/></svg>' },
+    { id: 'facebook', name: 'فيسبوك', color: '#1877f2', bg: '#e9f1fe', svg: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.469h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.469h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>' },
+    { id: 'twitter', name: 'X', color: '#0f1419', bg: '#eef0f3', svg: '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>' },
+    { id: 'linkedin', name: 'لينكدإن', color: '#0a66c2', bg: '#e7f0fa', svg: '<svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452z"/></svg>' }
+];
+
+window.smOpenClientSocial = function(event, boardId, platform) {
+    event.preventDefault();
+    const board = boards.find(b => b.id === boardId);
+    const link = board && board.socialLinks && board.socialLinks[platform];
+    if (link) {
+        window.open(/^https?:\/\//i.test(link) ? link : 'https://' + link, '_blank', 'noopener');
+        return;
+    }
+    // No link yet: open the existing "add link" window for this client
+    if (activeBoardId !== boardId) { activeBoardId = boardId; }
+    if (typeof window.smHandleSocialActionClick === 'function') window.smHandleSocialActionClick(event, platform, false, `social_link_${boardId}_${platform}`, '');
+};
+
+window.smTrackCardHtml = function(board) {
+    if (!board || board.type !== 'social_scheduler') return '';
+    const esc = v => (window.smEscapeHTML ? window.smEscapeHTML(v || '') : String(v || ''));
+    const stats = window.getClientMonthStats(board);
+    const stage = window.getClientStage(board);
+    const monthNames = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+    const links = board.socialLinks || {};
+    const socials = SM_TRACK_SOCIALS.map(p => {
+        const has = links[p.id] && String(links[p.id]).trim();
+        if (!has && (p.id === 'twitter' || p.id === 'linkedin')) return '';
+        return `<button type="button" class="sm-track-social${has ? '' : ' is-missing'}" style="--c:${p.color};--b:${p.bg}" onclick="window.smOpenClientSocial(event, '${board.id}', '${p.id}')" oncontextmenu="window.handleSocialIconContextMenu && window.handleSocialIconContextMenu(event, '${p.id}')" title="${has ? 'افتح ' + p.name : 'أضف رابط ' + p.name}" aria-label="${has ? 'افتح ' + p.name : 'أضف رابط ' + p.name}">
+            ${p.svg}${has ? '' : '<span class="sm-track-social-add">+</span>'}
+        </button>`;
+    }).join('');
+    const tile = (label, icon, s) => {
+        const remaining = Math.max(0, s.required - s.done);
+        const pct = s.required ? Math.min(100, Math.round(s.done / s.required * 100)) : (s.done ? 100 : 0);
+        const state = !s.required ? 'is-unset' : (remaining === 0 ? 'is-done' : 'is-going');
+        const foot = !s.required ? 'المطلوب مش محدد' : (remaining === 0 ? 'خلصوا ✓' : `باقي ${remaining}`);
+        return `<div class="sm-track-tile ${state}">
+            <div class="sm-track-tile-label">${icon} ${label}</div>
+            <div class="sm-track-tile-num"><b>${s.done}</b><span>من ${s.required || '—'}</span></div>
+            <div class="sm-track-bar"><i style="width:${pct}%"></i></div>
+            <div class="sm-track-tile-foot">${foot}</div>
+        </div>`;
+    };
+    return `<section class="sm-track" aria-label="متابعة ${esc(board.title)}">
+        <div class="sm-track-head">
+            <div class="sm-track-name">${esc(board.title)}</div>
+            ${stage.total ? `<div class="sm-track-stage${stage.done ? ' is-done' : ''}" title="الخطوة الحالية"><span>${stage.index + 1}/${stage.total}</span>${esc(stage.name)}</div>` : ''}
+        </div>
+        <div class="sm-track-socials">${socials}</div>
+        <div class="sm-track-progress">
+            <div class="sm-track-month">شغل ${monthNames[stats.month]} ${stats.year}
+                <button type="button" class="sm-track-edit" onclick="window.editContract(${stats.year}, ${stats.month}, '${board.id}')">تعديل المطلوب</button>
+            </div>
+            <div class="sm-track-tiles">${tile('فيديوهات', '🎬', stats.videos)}${tile('صور', '🖼️', stats.images)}</div>
+        </div>
+    </section>`;
+};
 
 // Archive: the client leaves the pill grid and the Publish tab but keeps all its data;
 // it comes back from «الأرشيف», where permanent delete also lives
@@ -4954,10 +5027,11 @@ function render() {
     const socialBoardsGlobal = boards.filter(b => b.type === 'social_scheduler');
     const isAgencyBoard = activeBoard && socialBoardsGlobal.length > 2 && (activeBoard.id === socialBoardsGlobal[0].id || activeBoard.id === socialBoardsGlobal[1].id);
 
-    if (!activeBoard || isAgencyBoard) {
+    if (!activeBoard || isAgencyBoard || (activeBoard.isArchived && !window.isClientView)) {
         if (socialBoardsGlobal.length > 2) {
-            activeBoardId = socialBoardsGlobal[2].id;
-            activeBoard = socialBoardsGlobal[2];
+            const firstVisible = socialBoardsGlobal.slice(2).find(b => !b.isArchived && !b.isInactive) || socialBoardsGlobal[2];
+            activeBoardId = firstVisible.id;
+            activeBoard = firstVisible;
             localStorage.setItem('ai_active_board', activeBoardId);
         } else if (boards.length > 0) {
             activeBoardId = boards[0].id;
@@ -5492,7 +5566,7 @@ window.generatePipelineHtml = function(board) {
     const entries = currentPl.stageEntries || {};
 
     let html = `<div class="sm-contract-section" style="display: flex; flex-direction: column; width: 100%; margin: 16px 0 24px 0;">`;
-    html += `<div class="sm-pipeline-wrapper" style="padding: 16px 24px; background: white; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05), 0 2px 4px -1px rgba(0,0,0,0.03); display: flex; flex-direction: column; gap: 16px; border: 1px solid #f1f5f9; position: relative;">`;
+    html += `<div class="sm-pipeline-wrapper${window.smStepsExpanded ? ' is-expanded' : ''}" style="padding: 16px 24px; background: white; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05), 0 2px 4px -1px rgba(0,0,0,0.03); display: flex; flex-direction: column; gap: 16px; border: 1px solid #f1f5f9; position: relative;">`;
     let smContractPill = '';
     if (board.contractStartDate) {
         let diffDaysStr = '';
@@ -5639,6 +5713,8 @@ window.generatePipelineHtml = function(board) {
 
     html += `</div>`; 
     html += `</div>`;
+    // Phones show only the current step; this button shows all of them
+    html += `<button type="button" class="sm-steps-toggle" onclick="window.smStepsExpanded = !window.smStepsExpanded; this.closest('.sm-pipeline-wrapper').classList.toggle('is-expanded', window.smStepsExpanded); this.textContent = window.smStepsExpanded ? 'خبّي باقي الخطوات' : 'شوف كل الخطوات (${stages.length})';">${window.smStepsExpanded ? 'خبّي باقي الخطوات' : `شوف كل الخطوات (${stages.length})`}</button>`;
 
     const monthNamesAll = [
         "يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", 
@@ -7054,6 +7130,7 @@ function renderSocialSchedulerApp(activeBoard) {
             <div style="width: 100%; display: flex; flex-wrap: wrap;">
                 ${clientTabsHtml}
             </div>
+            ${window.isClientView ? '' : window.smTrackCardHtml(activeBoard)}
         </div>
     `;
     window.activeSocialTab = window.activeSocialTab || 'calendar';
@@ -7703,7 +7780,7 @@ function renderSocialSchedulerApp(activeBoard) {
                         <div class="sm-selected-date-text" style="display:flex; flex-direction:column; gap:4px; align-items:flex-start; text-align:right;">
                             <h3 class="sm-later" style="margin:0; font-size:22px; font-weight:800; color:#0f172a;">${dayNamesArabic[defaultSelectedDate.getDay()]}</h3>
                             <p class="sm-later" style="margin:0; font-size:15px; font-weight:600; color:#64748b;">${defaultSelectedDate.getDate()} ${monthNamesArabic[currentMonth]}</p>
-                            <div style="display:flex; gap:8px; margin-top:6px;">
+                            <div class="sm-sidebar-socials" style="display:flex; gap:8px; margin-top:6px;">
                                 ${['facebook', 'instagram', 'twitter', 'linkedin', 'tiktok', 'snapchat'].map(platform => {
                                     const colors = {facebook: '#0ea5e9', instagram: '#ec4899', twitter: '#0f172a', linkedin: '#2563eb', tiktok: '#18181b', snapchat: '#ca8a04'};
                                     const bgs = {facebook: '#e0f2fe', instagram: '#fce7f3', twitter: '#f1f5f9', linkedin: '#dbeafe', tiktok: '#f4f4f5', snapchat: '#fef9c3'};

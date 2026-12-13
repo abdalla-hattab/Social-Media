@@ -1613,3 +1613,107 @@ h1, h2, h3, h4, h5 {
     padding: 0 2px;
 }
 .sm-step-arrow.is-done { color: #10b981; }
+
+/* ==========================================================================
+   Client tracking card (under the client list): step, social accounts,
+   videos and images done this month. Agency view only.
+   ========================================================================== */
+.sm-track {
+    width: 100%;
+    box-sizing: border-box;
+    margin-top: 14px;
+    padding: 16px 18px;
+    background: var(--surface-solid);
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+    box-shadow: var(--shadow-1);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "head socials" "progress progress";
+    gap: 14px 18px;
+    align-items: center;
+    font-family: var(--font);
+}
+.sm-track-head { grid-area: head; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-width: 0; }
+.sm-track-name { font-size: 22px; font-weight: 800; color: var(--ink); line-height: 1.3; }
+.sm-track-stage {
+    display: inline-flex; align-items: center; gap: 8px; min-width: 0;
+    padding: 5px 12px 5px 6px; border-radius: 999px;
+    background: var(--accent-soft); color: var(--accent-ink);
+    font-size: 13px; font-weight: 700; line-height: 1.5;
+}
+.sm-track-stage span { flex-shrink: 0; padding: 1px 8px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 12px; font-variant-numeric: tabular-nums; }
+.sm-track-stage.is-done { background: var(--ok-soft); color: #047857; }
+.sm-track-stage.is-done span { background: var(--ok); }
+.sm-track-socials { grid-area: socials; display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.sm-track-social {
+    position: relative; width: 42px; height: 42px; border-radius: 13px; border: 0; padding: 0;
+    display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+    background: var(--b); color: var(--c);
+    transition: transform 0.15s var(--ease), box-shadow 0.15s var(--ease);
+}
+.sm-track-social:hover { transform: translateY(-2px); box-shadow: 0 8px 18px -8px var(--c); }
+.sm-track-social.is-missing { background: var(--surface-sunk); color: #a3aab8; outline: 1.5px dashed #cbd5e1; outline-offset: -1.5px; }
+.sm-track-social-add {
+    position: absolute; bottom: -4px; left: -4px; width: 18px; height: 18px; border-radius: 50%;
+    background: #f59e0b; color: #fff; font: 800 13px/18px var(--font); box-shadow: 0 0 0 2px #fff;
+}
+.sm-track-progress { grid-area: progress; display: flex; flex-direction: column; gap: 10px; }
+.sm-track-month { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px; font-weight: 700; color: var(--ink-2); }
+.sm-track-edit {
+    border: 1px solid var(--accent-ring); background: var(--accent-soft); color: var(--accent-ink);
+    font: 700 13px var(--font); padding: 6px 12px; border-radius: 10px; cursor: pointer;
+}
+.sm-track-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.sm-track-tile { --t: var(--accent); background: var(--surface-sunk); border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
+.sm-track-tile.is-done { --t: var(--ok); background: var(--ok-soft); }
+.sm-track-tile.is-unset { --t: #94a3b8; }
+.sm-track-tile-label { font-size: 14px; font-weight: 700; color: var(--ink-2); }
+.sm-track-tile-num { display: flex; align-items: baseline; gap: 6px; font-variant-numeric: tabular-nums; }
+.sm-track-tile-num b { font-size: 30px; font-weight: 800; color: var(--ink); line-height: 1; }
+.sm-track-tile-num span { font-size: 15px; font-weight: 600; color: var(--ink-3); }
+.sm-track-bar { height: 8px; border-radius: 99px; background: rgba(15, 23, 42, 0.08); overflow: hidden; }
+.sm-track-bar i { display: block; height: 100%; border-radius: 99px; background: var(--t); }
+.sm-track-tile-foot { font-size: 13px; font-weight: 700; color: var(--t); }
+.sm-track-tile.is-going .sm-track-tile-foot { color: #b45309; }
+
+/* The social icons now live in the card, so the day panel doesn't repeat them */
+html:not(.sm-client-mode) .sm-sidebar-socials { display: none !important; }
+
+/* The step numbers come from .sm-step-num; the old phone counter doubled them */
+.sm-pipeline-stage:not(.past)::before { display: none !important; }
+.sm-steps-toggle { display: none; }
+
+@media (max-width: 768px) {
+    .sm-track { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "socials" "progress"; padding: 14px; gap: 12px; }
+    .sm-track-name { font-size: 20px; }
+    .sm-track-socials { justify-content: flex-start; }
+    .sm-track-social { width: 44px; height: 44px; }
+    .sm-track-tile-num b { font-size: 26px; }
+
+    /* Steps: only the current one, the rest behind a button */
+    .sm-pipeline-wrapper:not(.is-expanded) .sm-pipeline-stage:not(.active),
+    .sm-pipeline-wrapper:not(.is-expanded) .sm-step-arrow { display: none !important; }
+    .sm-steps-toggle {
+        display: block; width: 100%; margin-top: 4px; padding: 10px; border-radius: 12px;
+        border: 1px dashed var(--accent-ring); background: var(--accent-soft); color: var(--accent-ink);
+        font: 700 14px var(--font); cursor: pointer;
+    }
+
+    /* Contract date and "how long since" wrap instead of running off the screen */
+    .sm-contract-date-pill { white-space: normal !important; flex-wrap: wrap; max-width: 100%; box-sizing: border-box; border-radius: 16px !important; row-gap: 6px; }
+
+    /* Tabs: two per row instead of a strip that runs off the screen */
+    .sm-tabs-container { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 100% !important; overflow: visible !important; }
+    .sm-tabs-container .sm-tab { justify-content: center; white-space: nowrap; font-size: 13px; padding: 10px 8px !important; }
+
+    /* Months: all twelve visible, six per row */
+    .sm-months-row { flex-wrap: wrap !important; overflow: visible !important; justify-content: center !important; row-gap: 10px !important; }
+    .sm-months-row > .sm-month-circle { flex: 0 0 calc((100% - 25px) / 6) !important; min-width: 0 !important; max-width: none !important; }
+    .sm-months-row > :not(.sm-month-circle) { flex: 1 1 100% !important; }
+}
+/* The tracking card already names the client, so the steps card doesn't repeat it */
+html:not(.sm-client-mode) .sm-client-head-name { display: none !important; }
+@media (max-width: 768px) {
+    .sm-months-row { row-gap: 24px !important; }
+}
