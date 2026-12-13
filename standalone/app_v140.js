@@ -7133,7 +7133,9 @@ function renderSocialSchedulerApp(activeBoard) {
             ${window.isClientView ? '' : window.smTrackCardHtml(activeBoard)}
         </div>
     `;
-    window.activeSocialTab = window.activeSocialTab || 'calendar';
+    // The team only uses the tracking view now (supervisor 2026-12-13: hide calendar and the 4 tabs);
+    // client links keep their tabs and calendar
+    window.activeSocialTab = window.isClientView ? (window.activeSocialTab || 'calendar') : 'calendar';
 
     const tabData = [
         { id: 'calendar', title: 'الجدولة والنشر', svg: '<rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line>' },

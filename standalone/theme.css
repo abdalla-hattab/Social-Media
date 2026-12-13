@@ -1717,3 +1717,13 @@ html:not(.sm-client-mode) .sm-client-head-name { display: none !important; }
 @media (max-width: 768px) {
     .sm-months-row { row-gap: 24px !important; }
 }
+
+/* Team view is tracking only (supervisor 2026-12-13): no calendar, no tabs
+   (الجدولة والنشر، الإحصائيات، ربط الحسابات، سجل النشر), no day panel.
+   Client links still show all of them. */
+html:not(.sm-client-mode) .sm-toolbar-row,
+html:not(.sm-client-mode) .sm-calendar-wrap,
+html:not(.sm-client-mode) .sm-sidebar,
+html:not(.sm-client-mode) .sm-mobile-overlay,
+html:not(.sm-client-mode) .sm-mobile-toggle-sidebar { display: none !important; }
+html:not(.sm-client-mode) .sm-main-content > div:first-child { flex: 1 1 auto !important; max-width: 100% !important; width: 100% !important; }
