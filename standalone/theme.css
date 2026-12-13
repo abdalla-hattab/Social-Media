@@ -1727,3 +1727,16 @@ html:not(.sm-client-mode) .sm-sidebar,
 html:not(.sm-client-mode) .sm-mobile-overlay,
 html:not(.sm-client-mode) .sm-mobile-toggle-sidebar { display: none !important; }
 html:not(.sm-client-mode) .sm-main-content > div:first-child { flex: 1 1 auto !important; max-width: 100% !important; width: 100% !important; }
+
+/* Pull down to refresh (phones) */
+.sm-ptr {
+    position: fixed; top: 0; left: 50%; z-index: 100000;
+    width: 42px; height: 42px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    background: #fff; color: var(--accent);
+    box-shadow: 0 6px 18px -6px rgba(15, 23, 42, 0.35), 0 0 0 1px rgba(15, 23, 42, 0.06);
+    transform: translate(-50%, -50px); opacity: 0; pointer-events: none;
+}
+.sm-ptr.is-ready { background: var(--accent); color: #fff; }
+.sm-ptr.is-loading svg { animation: sm-ptr-spin .7s linear infinite; }
+@keyframes sm-ptr-spin { to { transform: rotate(360deg); } }
