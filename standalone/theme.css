@@ -1915,3 +1915,16 @@ html:not(.sm-client-mode) .sm-main-content > div:first-child { flex: 1 1 auto !i
     .sm-track { grid-template-areas: "head" "health" "socials" "progress"; }
     .sm-track-health small { flex-basis: 100%; margin-inline-start: 0; }
 }
+
+/* ==========================================================================
+   Posting next to making (supervisor 2026-12-16): the % right of a client's
+   name = this month's work made, the % left of it = what already went out on
+   the client's accounts. Late from last month joins this month's need.
+   ========================================================================== */
+.sm-client-post { margin-inline-start: -8px; margin-inline-end: 8px; }
+.sm-track-healths { grid-area: health; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.sm-track-healths .sm-track-health { grid-area: auto; }
+.sm-track-health em { flex-basis: 100%; font-style: normal; font-size: 12.5px; font-weight: 700; opacity: 0.85; }
+.sm-track-tile-late { font-size: 12.5px; font-weight: 700; color: #b91c1c; }
+.sm-track-tile-wait { font-size: 12.5px; font-weight: 700; color: #6d28d9; }
+.sm-health-sides { flex-basis: 100%; font-weight: 700; color: var(--ink-2); }

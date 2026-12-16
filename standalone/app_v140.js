@@ -752,17 +752,19 @@ window.smOpenRequiredSheet = function(boardId, kind, year, month, mode) {
     const old = document.getElementById('smReqSheet');
     if (old) old.remove();
     const isDone = mode === 'done';
+    const isPosted = mode === 'posted';
     const monthKey = `${year}-${month}`;
     const isVid = kind === 'videos';
-    let done = 0, required = 0;
+    let done = 0, required = 0, posted = 0, need = 0;
     try {
         const saved = window.activeSocialMonthView;
         window.activeSocialMonthView = { year, month };
         const st = window.getClientMonthStats(board)[kind];
-        done = st.done; required = st.required;
+        done = st.done; required = st.required; posted = st.posted || 0; need = st.postNeed || 0;
         window.activeSocialMonthView = saved;
     } catch (e) {}
-    let value = isDone ? done : required;
+    let value = isPosted ? posted : (isDone ? done : required);
+    const target = isPosted ? need : required;
     const startValue = value;
     const monthNames = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
     const esc = v => (window.smEscapeHTML ? window.smEscapeHTML(v || '') : String(v || ''));
@@ -770,11 +772,11 @@ window.smOpenRequiredSheet = function(boardId, kind, year, month, mode) {
         ? '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="14" height="14" rx="3"/><path d="m16.5 10 5-3v10l-5-3"/></svg>'
         : '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4.5-4.5L5 21"/></svg>';
     const unit = n => isVid ? (n >= 3 && n <= 10 ? 'فيديوهات' : 'فيديو') : (n >= 3 && n <= 10 ? 'صور' : 'صورة');
-    const unitText = n => isDone ? `${unit(n)} ${n === 1 ? 'خلص' : 'خلصوا'}` : `${unit(n)} هالشهر`;
+    const unitText = n => isPosted ? `${unit(n)} ${n === 1 ? 'انشر' : 'انشروا'}` : (isDone ? `${unit(n)} ${n === 1 ? 'خلص' : 'خلصوا'}` : `${unit(n)} هالشهر`);
 
     const wrap = document.createElement('div');
     wrap.id = 'smReqSheet';
-    wrap.className = 'sm-req-overlay' + (isVid ? ' is-videos' : ' is-images') + (isDone ? ' is-done-mode' : '');
+    wrap.className = 'sm-req-overlay' + (isVid ? ' is-videos' : ' is-images') + ((isDone || isPosted) ? ' is-done-mode' : '');
     wrap.innerHTML = `
         <div class="sm-req-sheet" role="dialog" aria-modal="true" aria-labelledby="smReqTitle">
             <div class="sm-req-grip" aria-hidden="true"></div>
@@ -782,7 +784,7 @@ window.smOpenRequiredSheet = function(boardId, kind, year, month, mode) {
             <div class="sm-req-head">
                 <div class="sm-req-icon">${icon}</div>
                 <div>
-                    <div class="sm-req-title" id="smReqTitle">${isDone ? 'اللي خلص من ال' + (isVid ? 'فيديوهات' : 'صور') : 'المطلوب ' + (isVid ? 'فيديوهات' : 'صور')}</div>
+                    <div class="sm-req-title" id="smReqTitle">${isPosted ? 'اللي انشر من ال' + (isVid ? 'فيديوهات' : 'صور') : (isDone ? 'اللي خلص من ال' + (isVid ? 'فيديوهات' : 'صور') : 'المطلوب ' + (isVid ? 'فيديوهات' : 'صور'))}</div>
                     <div class="sm-req-sub">${esc(board.title)} · ${monthNames[month]} ${year}</div>
                 </div>
             </div>
@@ -794,7 +796,7 @@ window.smOpenRequiredSheet = function(boardId, kind, year, month, mode) {
                 </div>
                 <button type="button" class="sm-req-step is-plus" data-d="1" aria-label="زيد واحد">+</button>
             </div>
-            <div class="sm-req-done">${isDone ? `المطلوب: <b>${required || '—'}</b><span class="sm-req-left"></span>` : `انعمل لحد هلّق: <b>${done}</b>`}</div>
+            <div class="sm-req-done">${isPosted ? `المطلوب نشره: <b>${need || '—'}</b><span class="sm-req-left"></span>` : (isDone ? `المطلوب: <b>${required || '—'}</b><span class="sm-req-left"></span>` : `انعمل لحد هلّق: <b>${done}</b>`)}</div>
             <button type="button" class="sm-req-save">حفظ</button>
         </div>`;
     document.body.appendChild(wrap);
@@ -805,9 +807,9 @@ window.smOpenRequiredSheet = function(boardId, kind, year, month, mode) {
     const minus = wrap.querySelector('.is-minus');
     const leftEl = wrap.querySelector('.sm-req-left');
     const paintLeft = () => {
-        if (!leftEl || !required) return;
-        const left = required - value;
-        leftEl.textContent = left > 0 ? ` · باقي ${left}` : (left === 0 ? ' · خلصوا كلهم ✓' : ` · زيادة ${-left}`);
+        if (!leftEl || !target) return;
+        const left = target - value;
+        leftEl.textContent = left > 0 ? ` · باقي ${left}` : (left === 0 ? (isPosted ? ' · انشروا كلهم ✓' : ' · خلصوا كلهم ✓') : ` · زيادة ${-left}`);
     };
     const paint = (bump) => {
         input.value = value;
@@ -851,7 +853,10 @@ window.smOpenRequiredSheet = function(boardId, kind, year, month, mode) {
         if (value !== startValue) {
             // A Firebase sync while the sheet was open replaces the board objects, so look it up again
             const b = boards.find(x => x.id === boardId) || board;
-            if (isDone) {
+            if (isPosted) {
+                if (!b.monthlyPosted) b.monthlyPosted = {};
+                b.monthlyPosted[monthKey] = Object.assign({}, b.monthlyPosted[monthKey] || {}, { [kind]: value });
+            } else if (isDone) {
                 if (!b.monthlyDone) b.monthlyDone = {};
                 b.monthlyDone[monthKey] = Object.assign({}, b.monthlyDone[monthKey] || {}, { [kind]: value });
             } else {
@@ -861,7 +866,7 @@ window.smOpenRequiredSheet = function(boardId, kind, year, month, mode) {
             }
             window.saveState();
             render();
-            if (typeof showToast === 'function') showToast(isDone ? `صار اللي خلص ${value} ${unit(value)}` : `المطلوب صار ${value} ${unit(value)}`);
+            if (typeof showToast === 'function') showToast(isPosted ? `صار اللي انشر ${value} ${unit(value)}` : (isDone ? `صار اللي خلص ${value} ${unit(value)}` : `المطلوب صار ${value} ${unit(value)}`));
         }
         close();
     };
@@ -901,6 +906,25 @@ window.smTrackCardHtml = function(board) {
             ${s.approved === null || s.approved === undefined ? '' : `<div class="sm-track-tile-ok">✅ موافق عليه ${s.approved}</div>`}
         </button>`;
     };
+    // What went out on the client's accounts this month (supervisor 2026-12-16)
+    const postTile = (label, icon, s, kind) => {
+        const has = s.posted !== null && s.posted !== undefined;
+        const n = has ? s.posted : 0;
+        const need = s.postNeed;
+        const remaining = Math.max(0, need - n);
+        const pct = need ? Math.min(100, Math.round(n / need * 100)) : (n ? 100 : 0);
+        const state = !has || !need ? 'is-unset' : (remaining === 0 ? 'is-done' : 'is-going');
+        const foot = !has ? 'لسه ما انحسب' : (!need ? 'المطلوب مش محدد' : (remaining === 0 ? 'انشروا كلهم ✓' : `باقي ${remaining} ما انشروا`));
+        return `<button type="button" class="sm-track-tile sm-track-done sm-track-post ${state}" onclick="window.smOpenRequiredSheet('${board.id}', '${kind}', ${stats.year}, ${stats.month}, 'posted')" title="اللي انشر في حسابات العميل هالشهر">
+            <span class="sm-track-req-edit" aria-hidden="true">−&nbsp;+</span>
+            <div class="sm-track-tile-label">📣 ${label} انشرت</div>
+            <div class="sm-track-tile-num"><b>${has ? n : '—'}</b><span>من ${need || '—'}</span></div>
+            <div class="sm-track-bar"><i style="width:${pct}%"></i></div>
+            <div class="sm-track-tile-foot">${foot}</div>
+            ${s.late ? `<div class="sm-track-tile-late">+${s.late} متأخر من ${stats.prevMonthName}</div>` : ''}
+            ${s.waiting ? `<div class="sm-track-tile-wait">⏳ ينتظر موافقة العميل ${s.waiting}</div>` : ''}
+        </button>`;
+    };
     const reqTile = (label, icon, n) => `<button type="button" class="sm-track-tile sm-track-req${n ? '' : ' is-unset'}" onclick="window.smOpenRequiredSheet('${board.id}', '${label === 'صور' ? 'images' : 'videos'}', ${stats.year}, ${stats.month})" title="اضغط لتعديل المطلوب">
             <span class="sm-track-req-edit" aria-hidden="true">−&nbsp;+</span>
             <div class="sm-track-tile-label">${icon} المطلوب ${label}</div>
@@ -912,15 +936,24 @@ window.smTrackCardHtml = function(board) {
             <div class="sm-track-name">${esc(board.title)}</div>
             ${stage.total ? `<div class="sm-track-stage${stage.done ? ' is-done' : ''}" title="الخطوة الحالية"><span>${stage.index + 1}/${stage.total}</span>${esc(stage.name)}</div>` : ''}
         </div>
-        <div class="sm-track-health is-${stats.health}">
-            <b>${stats.pct === null ? '—' : stats.pct + '%'}</b>
-            <span>${stats.healthLabel}</span>
-            ${stats.pct === null ? '' : `<small>مرّ ${stats.timePct}% من الشهر</small>`}
+        <div class="sm-track-healths">
+            <div class="sm-track-health is-${stats.health}">
+                <em>🛠️ انعمل من المطلوب</em>
+                <b>${stats.pct === null ? '—' : stats.pct + '%'}</b>
+                <span>${stats.healthLabel}</span>
+                ${stats.pct === null ? '' : `<small>مرّ ${stats.timePct}% من الشهر</small>`}
+            </div>
+            <div class="sm-track-health is-${stats.postHealth}">
+                <em>📣 انشر من المطلوب</em>
+                <b>${stats.postPct === null ? '—' : stats.postPct + '%'}</b>
+                <span>${stats.postLabel}</span>
+                ${stats.waiting ? `<small>⏳ ${stats.waiting} ينتظر العميل</small>` : ''}
+            </div>
         </div>
         <div class="sm-track-socials">${socials}</div>
         <div class="sm-track-progress">
             <div class="sm-track-month">شغل ${monthNames[stats.month]} ${stats.year}</div>
-            <div class="sm-track-tiles">${tile('فيديوهات', '🎬', stats.videos, 'videos')}${tile('صور', '🖼️', stats.images, 'images')}${reqTile('فيديوهات', '🎬', stats.videos.required)}${reqTile('صور', '🖼️', stats.images.required)}</div>
+            <div class="sm-track-tiles">${tile('فيديوهات', '🎬', stats.videos, 'videos')}${tile('صور', '🖼️', stats.images, 'images')}${postTile('فيديوهات', '🎬', stats.videos, 'videos')}${stats.images.postNeed || stats.images.posted ? postTile('صور', '🖼️', stats.images, 'images') : ''}${reqTile('فيديوهات', '🎬', stats.videos.required)}${reqTile('صور', '🖼️', stats.images.required)}</div>
         </div>
     </section>`;
 };
@@ -6213,7 +6246,42 @@ window.getClientMonthStats = function(board) {
     let health = 'unset';
     if (pct !== null) health = pct >= 100 ? 'done' : (pct >= timePct - 15 ? 'good' : (pct >= timePct - 35 ? 'warn' : 'risk'));
     const healthLabel = { done: 'خلص ✓', good: 'ماشي كويس', warn: 'متأخر شوي', risk: 'خطر', unset: 'المطلوب مش محدد' }[health];
-    return { videos, images, total, state, year, month, pct, timePct, health, healthLabel };
+    // Posting (supervisor 2026-12-16): how much of what we owe this month already went out on the client's accounts.
+    // What wasn't posted in earlier months joins this month's need, counted only from months whose posted number was recorded
+    const postedMonth = (board.monthlyPosted && board.monthlyPosted[`${year}-${month}`]) || null;
+    const lateBefore = kind => {
+        const chain = [];
+        let y = year, m = month;
+        for (let i = 0; i < 12; i++) {
+            m--; if (m < 0) { m = 11; y--; }
+            const p = board.monthlyPosted && board.monthlyPosted[`${y}-${m}`];
+            if (!p || p[kind] === undefined || p[kind] === null || p[kind] === '') break;
+            chain.push({ y, m, n: parseInt(p[kind], 10) || 0 });
+        }
+        let late = 0;
+        chain.reverse().forEach(c => {
+            const ct = board.monthlyContract && board.monthlyContract[`${c.y}-${c.m}`];
+            late = Math.max(0, ((ct && parseInt(ct[kind], 10)) || 0) + late - c.n);
+        });
+        return late;
+    };
+    [['videos', videos], ['images', images]].forEach(([kind, s]) => {
+        s.posted = postedMonth ? pick(postedMonth[kind], 0) : null;
+        s.late = lateBefore(kind);
+        s.postNeed = s.required + s.late;
+        // Made but the client hasn't approved it yet: not a posting delay
+        s.waiting = (s.approved === null || s.approved === undefined) ? 0 : Math.max(0, s.done - s.approved);
+    });
+    const postNeed = videos.postNeed + images.postNeed;
+    const share = add => Math.round((Math.min(videos.posted + add * videos.waiting, videos.postNeed) + Math.min(images.posted + add * images.waiting, images.postNeed)) / postNeed * 100);
+    const postPct = postedMonth && postNeed ? share(0) : null;
+    const postFair = postedMonth && postNeed ? share(1) : null;
+    let postHealth = 'unset';
+    if (postPct !== null) postHealth = postPct >= 100 ? 'done' : (postFair >= timePct - 15 ? 'good' : (postFair >= timePct - 35 ? 'warn' : 'risk'));
+    const postLabel = { done: 'انشر كله ✓', good: 'النشر ماشي', warn: 'النشر متأخر شوي', risk: 'النشر متأخر', unset: postedMonth ? 'المطلوب مش محدد' : 'النشر لسه ما انحسب' }[postHealth];
+    const waiting = videos.waiting + images.waiting;
+    const prevMonthName = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'][(month + 11) % 12];
+    return { videos, images, total, state, year, month, pct, timePct, health, healthLabel, postPct, postHealth, postLabel, waiting, prevMonthName };
 };
 
 // Saves the client pill order shown in #socialClientTabs as the boards array order (agency boards stay first)
@@ -6993,6 +7061,9 @@ function renderSocialSchedulerApp(activeBoard) {
                 const hs = window.getClientMonthStats(b);
                 const hsTitle = hs.pct === null ? 'المطلوب مش محدد لهالشهر' : `${hs.healthLabel}: خلص ${hs.pct}% من شغل الشهر، ومرّ ${hs.timePct}% من الشهر`;
                 let emojiOrLabelHtml = `<span class="sm-client-health is-${hs.health}" title="${hsTitle}">${hs.pct === null ? '—' : hs.pct + '%'}</span>`;
+                // Left of the name: % of this month's need already posted (supervisor 2026-12-16)
+                const postTitle = hs.postPct === null ? 'النشر لسه ما انحسب لهالشهر' : `${hs.postLabel}: انشر ${hs.postPct}% من المطلوب نشره${hs.waiting ? `، و${hs.waiting} ينتظر موافقة العميل` : ''}`;
+                const postPillHtml = (b.isInactive || window.isClientView) ? '' : `<span class="sm-client-health sm-client-post is-${hs.postHealth}" title="${postTitle}">${hs.postPct === null ? '—' : hs.postPct + '%'}</span>`;
                 if (b.isInactive) {
                     emojiOrLabelHtml = `<span style="font-size: 11px; font-weight: 700; color: #64748b; background: #f1f5f9; padding: 2px 6px; border-radius: 12px; margin-right: 2px;">غير نشط</span>`;
                 }
@@ -7029,6 +7100,7 @@ function renderSocialSchedulerApp(activeBoard) {
                     onmousedown="this.parentElement.style.cursor='grabbing'; this.style.cursor='grabbing';" onmouseup="this.parentElement.style.cursor='pointer'; this.style.cursor='pointer';" onmouseleave="this.parentElement.style.cursor='pointer'; this.style.cursor='pointer';">
                         <span class="sm-client-pill-name">${window.smEscapeHTML(b.title || 'Client ')}</span>
                     </button>
+                    ${postPillHtml}
                 </div>
                 `;
             }).join(''); })()}
@@ -7291,6 +7363,7 @@ function renderSocialSchedulerApp(activeBoard) {
             </div>
             ${window.isClientView ? '' : `<div class="sm-health-key" aria-label="معنى الألوان">
                 <span><i class="is-good"></i>ماشي كويس</span><span><i class="is-warn"></i>متأخر شوي</span><span><i class="is-risk"></i>خطر</span><span><i class="is-done"></i>خلص</span><span><i class="is-unset"></i>المطلوب مش محدد</span>
+                <span class="sm-health-sides">الرقم اللي يمين الاسم: انعمل · اللي يسار الاسم: انشر</span>
             </div>`}
             ${window.isClientView ? '' : window.smTrackCardHtml(activeBoard)}
         </div>
