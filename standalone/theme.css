@@ -1921,7 +1921,8 @@ html:not(.sm-client-mode) .sm-main-content > div:first-child { flex: 1 1 auto !i
    name = this month's work made, the % left of it = what already went out on
    the client's accounts. Late from last month joins this month's need.
    ========================================================================== */
-.sm-client-post { margin-inline-start: -8px; margin-inline-end: 8px; }
+/* physical margins: the badge is direction:ltr for the number, so inline-start would be its left side */
+.sm-client-post { margin-left: 8px; margin-right: -6px; }
 .sm-track-healths { grid-area: health; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .sm-track-healths .sm-track-health { grid-area: auto; }
 .sm-track-health em { flex-basis: 100%; font-style: normal; font-size: 12.5px; font-weight: 700; opacity: 0.85; }
