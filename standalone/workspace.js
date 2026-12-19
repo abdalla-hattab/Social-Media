@@ -22,7 +22,8 @@
     // Screens shown in the top switch. "today" and "stages" are on hold until the team asks for them;
     // with a single screen the switch is hidden. "publish" is drawn by publish.js.
     // 2026-12-11 المشرف: «خانة النشر اخفيها، لانه انت اللي حتنشر بعد الان… ما بديك تحذف». رجّع 'publish' هنا لترجع.
-    const ENABLED_VIEWS = ['clients'];
+    // 2026-12-19 المشرف رجّعها («يلا تمام ماشي»): رانيا تنشر من البرنامج بدون دخول حسابات العملاء.
+    const ENABLED_VIEWS = ['clients', 'publish'];
 
     const ICONS = {
         video: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.5v5l4.5-2.5z"/></svg>',
