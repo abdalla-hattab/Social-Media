@@ -758,7 +758,7 @@ window.smOpenRequiredSheet = function(boardId, kind, year, month, mode) {
     let done = 0, required = 0, posted = 0, need = 0;
     try {
         const saved = window.activeSocialMonthView;
-        window.activeSocialMonthView = { year, month };
+        window.activeSocialMonthView = { year, month, exact: true };
         const st = window.getClientMonthStats(board)[kind];
         done = st.done; required = st.required; posted = st.posted || 0; need = st.postNeed || 0;
         window.activeSocialMonthView = saved;
@@ -952,7 +952,7 @@ window.smTrackCardHtml = function(board) {
         </div>
         <div class="sm-track-socials">${socials}</div>
         <div class="sm-track-progress">
-            <div class="sm-track-month">شغل ${monthNames[stats.month]} ${stats.year}</div>
+            <div class="sm-track-month">شغل ${window.smPeriodLabel ? window.smPeriodLabel(board, stats.year, stats.month) : `${monthNames[stats.month]} ${stats.year}`}</div>
             <div class="sm-track-tiles">${tile('فيديوهات', '🎬', stats.videos, 'videos')}${tile('صور', '🖼️', stats.images, 'images')}${postTile('فيديوهات', '🎬', stats.videos, 'videos')}${stats.images.postNeed || stats.images.posted ? postTile('صور', '🖼️', stats.images, 'images') : ''}${reqTile('فيديوهات', '🎬', stats.videos.required)}${reqTile('صور', '🖼️', stats.images.required)}</div>
         </div>
     </section>`;
@@ -6214,15 +6214,51 @@ window.savePipelineStages = function(boardId) {
     renderSocialSchedulerApp(board);
 };
 
+// A client's month runs from its contract day to the same day next month (supervisor 2026-12-20: «الغدير
+// من يوم 17 ليوم 17… خلص الشهر ودخلنا على الشهر الثاني… ترجع تتصفر»). No contract date = the calendar month.
+// The month's numbers are saved under the month the period starts in (17 Dec – 16 Jan = "2026-11").
+window.smPeriodOf = function(board, ref) {
+    const now = ref || new Date();
+    const parts = String((board && board.contractStartDate) || '').split('-');
+    const d = parseInt(parts[2], 10);
+    const day = d >= 1 && d <= 31 ? d : 1;
+    const dayIn = (yy, mm) => Math.min(day, new Date(yy, mm + 1, 0).getDate());
+    let y = now.getFullYear(), m = now.getMonth();
+    if (now.getDate() < dayIn(y, m)) { m--; if (m < 0) { m = 11; y--; } }
+    let ny = y, nm = m + 1;
+    if (nm > 11) { nm = 0; ny++; }
+    const start = new Date(y, m, dayIn(y, m));
+    const end = new Date(ny, nm, dayIn(ny, nm));
+    return { y, m, key: `${y}-${m}`, start, end, day };
+};
+// "17 ديسمبر – 16 يناير" for a period that doesn't start on the 1st, else "ديسمبر 2026"
+window.smPeriodLabel = function(board, year, month) {
+    const names = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+    const day = window.smPeriodOf(board).day;
+    if (day === 1) return `${names[month]} ${year}`;
+    const p = window.smPeriodOf(board, new Date(year, month, Math.min(day, new Date(year, month + 1, 0).getDate())));
+    const last = new Date(p.end.getFullYear(), p.end.getMonth(), p.end.getDate() - 1);
+    return `${p.start.getDate()} ${names[p.start.getMonth()]} – ${last.getDate()} ${names[last.getMonth()]}`;
+};
+
 // This month's posts split into videos (postType "video") and images (everything else), same split as
-// "تم تسوية", against the contract's required counts, for the month the calendar is showing
+// "تم تسوية", against the contract's required counts, for the client's current contract month
+// (or the exact month a sheet asks for with {year, month, exact: true})
 window.getClientMonthStats = function(board) {
     const now = new Date();
-    const year = window.activeSocialMonthView ? window.activeSocialMonthView.year : now.getFullYear();
-    const month = window.activeSocialMonthView ? window.activeSocialMonthView.month : now.getMonth();
+    const view = window.activeSocialMonthView;
+    const period = window.smPeriodOf(board, now);
+    const usePeriod = !window.isClientView && !(view && view.exact);
+    const year = usePeriod ? period.y : (view ? view.year : now.getFullYear());
+    const month = usePeriod ? period.m : (view ? view.month : now.getMonth());
     const prefix = `${year}-${month}-`;
     const posts = (board.cards || []).filter(c => c && !c.isClientDayNote && c.dateStr && c.dateStr.startsWith(prefix));
-    const contract = (board.monthlyContract && board.monthlyContract[`${year}-${month}`]) || {};
+    let contract = (board.monthlyContract && board.monthlyContract[`${year}-${month}`]) || null;
+    for (let i = 1, cy = year, cm = month; !contract && i <= 12; i++) {
+        cm--; if (cm < 0) { cm = 11; cy--; }
+        contract = (board.monthlyContract && board.monthlyContract[`${cy}-${cm}`]) || null;
+    }
+    contract = contract || {};
     // "Done" entered with − + (the calendar is hidden for the team); falls back to the calendar's posts
     const manual = (board.monthlyDone && board.monthlyDone[`${year}-${month}`]) || {};
     const pick = (v, fallback) => (v === undefined || v === null || v === '') ? fallback : (parseInt(v, 10) || 0);
@@ -6241,8 +6277,8 @@ window.getClientMonthStats = function(board) {
     const reqTotal = videos.required + images.required;
     const pct = reqTotal ? Math.round((Math.min(videos.done, videos.required) + Math.min(images.done, images.required)) / reqTotal * 100) : null;
     // How much of the month has gone, to judge whether that % is on time
-    const monthIndex = year * 12 + month, nowIndex = now.getFullYear() * 12 + now.getMonth();
-    const timePct = monthIndex < nowIndex ? 100 : (monthIndex > nowIndex ? 0 : Math.round(now.getDate() / new Date(year, month + 1, 0).getDate() * 100));
+    const monthIndex = year * 12 + month, nowIndex = period.y * 12 + period.m;
+    const timePct = monthIndex < nowIndex ? 100 : (monthIndex > nowIndex ? 0 : Math.min(100, Math.round((now - period.start) / (period.end - period.start) * 100)));
     let health = 'unset';
     if (pct !== null) health = pct >= 100 ? 'done' : (pct >= timePct - 15 ? 'good' : (pct >= timePct - 35 ? 'warn' : 'risk'));
     const healthLabel = { done: 'خلص ✓', good: 'ماشي كويس', warn: 'متأخر شوي', risk: 'خطر', unset: 'المطلوب مش محدد' }[health];
@@ -6260,7 +6296,11 @@ window.getClientMonthStats = function(board) {
         }
         let late = 0;
         chain.reverse().forEach(c => {
-            const ct = board.monthlyContract && board.monthlyContract[`${c.y}-${c.m}`];
+            let ct = board.monthlyContract && board.monthlyContract[`${c.y}-${c.m}`];
+            for (let i = 1, cy = c.y, cm = c.m; !ct && i <= 12; i++) {
+                cm--; if (cm < 0) { cm = 11; cy--; }
+                ct = board.monthlyContract && board.monthlyContract[`${cy}-${cm}`];
+            }
             late = Math.max(0, ((ct && parseInt(ct[kind], 10)) || 0) + late - c.n);
         });
         return late;
@@ -7059,11 +7099,11 @@ function renderSocialSchedulerApp(activeBoard) {
 
                 // % of this month's work next to the name, coloured by how the client is doing (supervisor 2026-12-13)
                 const hs = window.getClientMonthStats(b);
-                const hsTitle = hs.pct === null ? 'المطلوب مش محدد لهالشهر' : `${hs.healthLabel}: خلص ${hs.pct}% من شغل الشهر، ومرّ ${hs.timePct}% من الشهر`;
-                let emojiOrLabelHtml = `<span class="sm-client-health is-${hs.health}" title="${hsTitle}">${hs.pct === null ? '—' : hs.pct + '%'}</span>`;
+                const hsTitle = hs.pct === null ? 'المطلوب مش محدد لهالشهر' : `${hs.healthLabel}: انعمل ${hs.pct}% من المطلوب في العقد (فيديوهات وصور مع بعض)، ومرّ ${hs.timePct}% من شهر العميل`;
+                let emojiOrLabelHtml = `<span class="sm-client-health is-${hs.health}" title="${hsTitle}"><small class="sm-health-cap">انعمل</small>${hs.pct === null ? '—' : hs.pct + '%'}</span>`;
                 // Left of the name: % of this month's need already posted (supervisor 2026-12-16)
                 const postTitle = hs.postPct === null ? 'النشر لسه ما انحسب لهالشهر' : `${hs.postLabel}: انشر ${hs.postPct}% من المطلوب نشره${hs.waiting ? `، و${hs.waiting} ينتظر موافقة العميل` : ''}`;
-                const postPillHtml = (b.isInactive || window.isClientView) ? '' : `<span class="sm-client-health sm-client-post is-${hs.postHealth}" title="${postTitle}">${hs.postPct === null ? '—' : hs.postPct + '%'}</span>`;
+                const postPillHtml = (b.isInactive || window.isClientView) ? '' : `<span class="sm-client-health sm-client-post is-${hs.postHealth}" title="${postTitle}"><small class="sm-health-cap">انشر</small>${hs.postPct === null ? '—' : hs.postPct + '%'}</span>`;
                 if (b.isInactive) {
                     emojiOrLabelHtml = `<span style="font-size: 11px; font-weight: 700; color: #64748b; background: #f1f5f9; padding: 2px 6px; border-radius: 12px; margin-right: 2px;">غير نشط</span>`;
                 }
@@ -7368,7 +7408,7 @@ function renderSocialSchedulerApp(activeBoard) {
             </div>
             ${window.isClientView ? '' : `<div class="sm-health-key" aria-label="معنى الألوان">
                 <span><i class="is-good"></i>ماشي كويس</span><span><i class="is-warn"></i>متأخر شوي</span><span><i class="is-risk"></i>خطر</span><span><i class="is-done"></i>خلص</span><span><i class="is-unset"></i>المطلوب مش محدد</span>
-                <span class="sm-health-sides">الرقم اللي يمين الاسم: انعمل · اللي يسار الاسم: انشر</span>
+                <span class="sm-health-sides">يمين الاسم «انعمل» = كم سوّينا من المطلوب في العقد (الفيديوهات والصور مع بعض) · يسار الاسم «انشر» = كم نزل منه على حسابات العميل · الشهر يبدأ من يوم عقد كل عميل</span>
             </div>`}
             ${window.isClientView ? '' : window.smTrackCardHtml(activeBoard)}
         </div>
