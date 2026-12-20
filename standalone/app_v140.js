@@ -7292,7 +7292,7 @@ function renderSocialSchedulerApp(activeBoard) {
             <!-- Title & Icon -->
             <div style="display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 6px; border-radius: 8px; outline: none; box-shadow: none;">
                 <div style="display: flex; align-items: center; gap: 12px; flex-shrink: 0;">
-                    <div class="sm-title-icon" onclick="window.toggleSmHeadMenu && window.toggleSmHeadMenu(event)" title="القائمة: الفريق، شاشة التعديل، مراجعة الفيديوهات، قواعد النشر، خروج" style="cursor: pointer; display: flex; align-items: center; padding: 4px; border-radius: 50%; transition: background 0.2s;" onmouseover="this.style.background='rgba(0,0,0,0.06)'" onmouseout="this.style.background='transparent'">
+                    <div class="sm-title-icon" onclick="window.toggleSmHeadMenu && window.toggleSmHeadMenu(event)" title="القائمة: الفريق، شاشة التعديل، مراجعة الفيديوهات، النشر، قواعد النشر، خروج" style="cursor: pointer; display: flex; align-items: center; padding: 4px; border-radius: 50%; transition: background 0.2s;" onmouseover="this.style.background='rgba(0,0,0,0.06)'" onmouseout="this.style.background='transparent'">
                         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#f97316" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polygon points="10 8 16 12 10 16 10 8"></polygon></svg>
                     </div>
                     <div class="sm-title-text" style="display: flex; align-items: center; gap: 8px;">
@@ -7315,6 +7315,11 @@ function renderSocialSchedulerApp(activeBoard) {
                     ${window.isClientView ? '' : `<button type="button" onclick="window.openVideoReviews && window.openVideoReviews()" class="sm-hero-link sm-hero-link--videos" title="راجع فيديوهات العملاء واكتب رأيك" style="display: none; align-items: center; gap: 8px; background: white; color: #475569; padding: 8px 14px; border-radius: 8px; font-weight: 700; font-size: 14px; border: 1px solid #e2e8f0; cursor: pointer; font-family: inherit;">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="13" height="14" rx="2"></rect><path d="M16 10l5-3v10l-5-3"></path><path d="M7.5 12l2 2 3.5-4"></path></svg>
                         مراجعة الفيديوهات
+                    </button>`}
+                    <!-- 2026-12-20 المشرف: شاشة النشر هنا بدل الزر اللي فوق -->
+                    ${window.isClientView ? '' : `<button type="button" onclick="window.closeSmHeadMenu(); window.smOpenPublish && window.smOpenPublish()" class="sm-hero-link sm-hero-link--publish" title="شاشة النشر" style="display: flex; align-items: center; gap: 8px; background: white; color: #475569; padding: 8px 14px; border-radius: 8px; font-weight: 700; font-size: 14px; border: 1px solid #e2e8f0; cursor: pointer; font-family: inherit;">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"></path><path d="M22 2l-7 20-4-9-9-4z"></path></svg>
+                        النشر
                     </button>`}
                     <!-- Publishing rules (was the icon's old action) -->
                     ${window.isClientView ? '' : `<button type="button" onclick="window.closeSmHeadMenu(); window.openSocialRulesModal()" class="sm-hero-link sm-hero-link--rules" title="قواعد النشر" style="display: flex; align-items: center; gap: 8px; font-family: inherit; cursor: pointer;">

@@ -23,7 +23,11 @@
     // with a single screen the switch is hidden. "publish" is drawn by publish.js.
     // 2026-12-11 المشرف: «خانة النشر اخفيها، لانه انت اللي حتنشر بعد الان… ما بديك تحذف». رجّع 'publish' هنا لترجع.
     // 2026-12-19 المشرف رجّعها («يلا تمام ماشي»): رانيا تنشر من البرنامج بدون دخول حسابات العملاء.
+    // 2026-12-20 المشرف: «خبيه جوات… لما اضغط على البلاي»: النشر ما يطلع فوق، يفتح من قائمة أيقونة البلاي،
+    // والرابط يفتح دايماً على العملاء. TOP_VIEWS = اللي يطلع في الزر فوق؛ المفتوح يرجع للعملاء مع كل تحميل.
     const ENABLED_VIEWS = ['clients', 'publish'];
+    const TOP_VIEWS = ['clients'];
+    let currentView = 'clients';
 
     const ICONS = {
         video: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.5v5l4.5-2.5z"/></svg>',
@@ -60,9 +64,7 @@
         try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* private mode */ }
     }
     function getView() {
-        let v = null;
-        try { v = localStorage.getItem(VIEW_KEY); } catch (e) { /* private mode */ }
-        return ENABLED_VIEWS.includes(v) ? v : 'clients';
+        return ENABLED_VIEWS.includes(currentView) ? currentView : 'clients';
     }
 
     // Active client boards, in the same order as the client pills (the first two social boards are the agency's own)
@@ -250,7 +252,8 @@
 
     function barHtml(view) {
         const lateCount = allPosts().filter(p => p.late).length;
-        const tabs = [['today', 'اليوم'], ['stages', 'المراحل'], ['clients', 'العملاء'], ['publish', 'النشر']].filter(([k]) => ENABLED_VIEWS.includes(k));
+        // A view opened from the play menu shows the switch too, so there is a way back to العملاء.
+        const tabs = [['today', 'اليوم'], ['stages', 'المراحل'], ['clients', 'العملاء'], ['publish', 'النشر']].filter(([k]) => TOP_VIEWS.includes(k) || k === view);
         if (tabs.length < 2) return '';
         return `<div class="sm-ws-bar"><div class="sm-ws-bar-inner" role="tablist">
             ${tabs.map(([k, l]) => `<button type="button" role="tab" aria-selected="${view === k}" data-view="${k}" class="${view === k ? 'is-active' : ''}">${l}${k === 'today' && lateCount ? `<span class="sm-ws-bar-dot" title="منشورات متأخرة">${lateCount}</span>` : ''}</button>`).join('')}
@@ -348,7 +351,8 @@
     }
 
     function setView(view, skipMount) {
-        try { localStorage.setItem(VIEW_KEY, view); } catch (e) { /* private mode */ }
+        currentView = ENABLED_VIEWS.includes(view) ? view : 'clients';
+        try { localStorage.setItem(VIEW_KEY, currentView); } catch (e) { /* private mode */ }
         closeMenu();
         if (skipMount) return;
         window.smMountWorkspace();
@@ -447,6 +451,9 @@
         if (newBoard && boardScroll !== null) newBoard.scrollLeft = boardScroll;
         bind(wrapper);
     };
+
+    // Opened from the play icon's menu (app_v140.js).
+    window.smOpenPublish = function () { setView('publish'); };
 
     window.smPostStage = function (post) {
         const day = parseDay(post && post.dateStr);
