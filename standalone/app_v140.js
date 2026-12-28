@@ -739,9 +739,7 @@ window.smOpenClientSocial = function(event, boardId, platform) {
         window.open(/^https?:\/\//i.test(link) ? link : 'https://' + link, '_blank', 'noopener');
         return;
     }
-    // No link yet: open the existing "add link" window for this client
-    if (activeBoardId !== boardId) { activeBoardId = boardId; }
-    if (typeof window.smHandleSocialActionClick === 'function') window.smHandleSocialActionClick(event, platform, false, `social_link_${boardId}_${platform}`, '');
+    window.smEditSocialLink(boardId, platform);
 };
 
 // One type (videos or images) of one month, in a sheet with − and +:
@@ -8279,218 +8277,6 @@ function renderSocialSchedulerApp(activeBoard) {
         `;
     }
     window.activePreviewPlatform = window.activePreviewPlatform || null;
-    window.openAllSocialLinksModal = function() {
-        const existing = document.getElementById('social-link-modal-overlay');
-        if (existing) existing.remove();
-
-        const overlay = document.createElement('div');
-        overlay.id = 'social-link-modal-overlay';
-        Object.assign(overlay.style, {
-            position: 'fixed',
-            top: '0', left: '0', right: '0', bottom: '0',
-            backgroundColor: 'rgba(15, 23, 42, 0.4)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: '100001',
-            backdropFilter: 'blur(4px)',
-            opacity: '0',
-            transition: 'opacity 0.2s ease',
-            direction: 'rtl',
-            fontFamily: 'inherit'
-        });
-
-        const modal = document.createElement('div');
-        Object.assign(modal.style, {
-            background: '#fff',
-            borderRadius: '16px',
-            padding: '24px',
-            width: '90%',
-            maxWidth: '400px',
-            boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1)',
-            transform: 'scale(0.95)',
-            transition: 'transform 0.2s ease',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '16px',
-            maxHeight: '90vh'
-        });
-
-        const header = document.createElement('h3');
-        const linksOwner = boards.find(b => b.id === activeBoardId);
-        header.textContent = linksOwner ? `روابط ${linksOwner.name || linksOwner.title || 'العميل'}` : 'إدارة روابط منصات التواصل';
-        Object.assign(header.style, {
-            margin: '0',
-            fontSize: '18px',
-            fontWeight: '700',
-            color: '#0f172a'
-        });
-
-        const inputsContainer = document.createElement('div');
-        Object.assign(inputsContainer.style, {
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '12px',
-            overflowY: 'auto',
-            paddingRight: '4px',
-            marginRight: '-4px'
-        });
-
-        const platforms = ['phone', 'website', 'facebook', 'instagram', 'twitter', 'linkedin', 'tiktok', 'snapchat'];
-        const platformNames = { phone: 'رقم الهاتف', website: 'رابط الموقع', facebook: 'رابط فيسبوك', instagram: 'رابط إنستغرام', twitter: 'رابط تويتر', linkedin: 'رابط لينكد إن', tiktok: 'رابط تيك توك', snapchat: 'رابط سناب شات' };
-        const boardPrefix = typeof activeBoardId !== 'undefined' ? activeBoardId : 'default';
-        const inputElements = {};
-        const currentBoard = typeof boards !== 'undefined' && typeof activeBoardId !== 'undefined' ? boards.find(b => b.id === activeBoardId) : null;
-
-        platforms.forEach(platform => {
-            const pName = platformNames[platform];
-            let savedLink = '';
-            if (currentBoard && currentBoard.socialLinks && currentBoard.socialLinks[platform]) {
-                savedLink = currentBoard.socialLinks[platform];
-            }
-
-            const fieldWrapper = document.createElement('div');
-            Object.assign(fieldWrapper.style, {
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '4px'
-            });
-
-            const label = document.createElement('label');
-            label.textContent = pName;
-            Object.assign(label.style, {
-                fontSize: '13px',
-                fontWeight: '600',
-                color: '#475569'
-            });
-
-            const input = document.createElement('input');
-            input.type = 'text';
-            input.value = savedLink;
-            input.placeholder = platform === 'phone' ? '+966...' : 'https://...';
-            input.dir = 'ltr';
-            Object.assign(input.style, {
-                width: '100%',
-                padding: '10px 14px',
-                borderRadius: '8px',
-                border: '2px solid #e2e8f0',
-                fontSize: '14px',
-                outline: 'none',
-                boxSizing: 'border-box',
-                transition: 'border-color 0.2s'
-            });
-            input.onfocus = () => input.style.borderColor = '#ea580c';
-            input.onblur = () => input.style.borderColor = '#e2e8f0';
-            
-            inputElements[platform] = input;
-
-            fieldWrapper.appendChild(label);
-            fieldWrapper.appendChild(input);
-            inputsContainer.appendChild(fieldWrapper);
-        });
-
-        const btnWrapper = document.createElement('div');
-        Object.assign(btnWrapper.style, {
-            display: 'flex',
-            gap: '12px',
-            justifyContent: 'flex-end',
-            marginTop: '8px',
-            paddingTop: '16px',
-            borderTop: '1px solid #f1f5f9'
-        });
-
-        const cancelBtn = document.createElement('button');
-        cancelBtn.textContent = 'إلغاء';
-        Object.assign(cancelBtn.style, {
-            padding: '10px 20px',
-            borderRadius: '8px',
-            border: 'none',
-            background: '#f1f5f9',
-            color: '#475569',
-            fontWeight: '600',
-            cursor: 'pointer',
-            fontSize: '14px',
-            transition: 'all 0.2s'
-        });
-        cancelBtn.onmouseover = () => cancelBtn.style.background = '#e2e8f0';
-        cancelBtn.onmouseout = () => cancelBtn.style.background = '#f1f5f9';
-
-        const saveBtn = document.createElement('button');
-        saveBtn.textContent = 'حفظ';
-        Object.assign(saveBtn.style, {
-            padding: '10px 24px',
-            borderRadius: '8px',
-            border: 'none',
-            background: '#ea580c',
-            color: '#fff',
-            fontWeight: '600',
-            cursor: 'pointer',
-            fontSize: '14px',
-            transition: 'all 0.2s',
-            boxShadow: '0 4px 6px -1px rgba(234, 88, 12, 0.2)'
-        });
-        saveBtn.onmouseover = () => {
-            saveBtn.style.background = '#c2410c';
-            saveBtn.style.transform = 'translateY(-1px)';
-        };
-        saveBtn.onmouseout = () => {
-            saveBtn.style.background = '#ea580c';
-            saveBtn.style.transform = 'none';
-        };
-
-        function closeModal() {
-            overlay.style.opacity = '0';
-            modal.style.transform = 'scale(0.95)';
-            setTimeout(() => overlay.remove(), 200);
-        }
-
-        cancelBtn.onclick = () => closeModal();
-        saveBtn.onclick = () => {
-            const actualBoard = typeof boards !== 'undefined' && typeof activeBoardId !== 'undefined' ? boards.find(b => b.id === activeBoardId) : null;
-            if (actualBoard) {
-                if (!actualBoard.socialLinks) actualBoard.socialLinks = {};
-            }
-            const linksBefore = Object.assign({}, actualBoard && actualBoard.socialLinks);
-            Object.keys(inputElements).forEach(platform => {
-                const val = inputElements[platform].value.trim();
-                if (val) {
-                    if (actualBoard) actualBoard.socialLinks[platform] = val;
-                } else {
-                    if (actualBoard && actualBoard.socialLinks) delete actualBoard.socialLinks[platform];
-                }
-            });
-            // الفريق: تنكتب الروابط اللي تغيرت بس، مو قائمة العملاء كلها
-            const listKey = actualBoard && !window.isClientView ? cloudBoards.findIndex(b => b && b.id === actualBoard.id) : -1;
-            if (listKey >= 0) {
-                const changed = {};
-                Object.keys(inputElements).forEach(platform => {
-                    const val = inputElements[platform].value.trim();
-                    if (val !== (linksBefore[platform] || '')) changed[`${listKey}/socialLinks/${platform}`] = val || null;
-                });
-                if (Object.keys(changed).length) db.ref('ai_social_lists').update(changed).catch(() => alert('الرابط ما انحفظ. تأكد من النت وجرب مرة ثانية.'));
-            } else if (actualBoard && typeof window.saveState === 'function') window.saveState();
-            
-            window.activePreviewPlatform = null;
-            closeModal();
-            setTimeout(render, 210);
-        };
-
-        btnWrapper.appendChild(cancelBtn);
-        btnWrapper.appendChild(saveBtn);
-        
-        modal.appendChild(header);
-        modal.appendChild(inputsContainer);
-        modal.appendChild(btnWrapper);
-        
-        overlay.appendChild(modal);
-        document.body.appendChild(overlay);
-
-        requestAnimationFrame(() => {
-            overlay.style.opacity = '1';
-            modal.style.transform = 'scale(1)';
-        });
-    };
-
     window.handleSocialIconContextMenu = function(event, platform) {
         event.preventDefault();
         
@@ -8555,11 +8341,11 @@ function renderSocialSchedulerApp(activeBoard) {
 
         if (savedLink) {
             menu.appendChild(createMenuItem('تعديل الرابط', () => {
-                window.openAllSocialLinksModal();
+                window.smEditSocialLink(activeBoardId, platform);
             }));
         } else {
             menu.appendChild(createMenuItem('إضافة رابط', () => {
-                window.openAllSocialLinksModal();
+                window.smEditSocialLink(activeBoardId, platform);
             }));
         }
 
@@ -8600,7 +8386,7 @@ function renderSocialSchedulerApp(activeBoard) {
                 }, 10);
             }
         } else {
-            window.openAllSocialLinksModal();
+            window.smEditSocialLink(activeBoardId, platform);
         }
     };
 

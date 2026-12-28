@@ -57,7 +57,7 @@
         // إنستغرام وتيك توك وسناب الناقص منها أحمر، وفيسبوك وإكس لبعدين فالناقص منها باهت
         const social = SM_TRACK_SOCIALS.filter(p => p.id !== 'linkedin' || String(links[p.id] || '').trim()).map(p => {
             const has = !!String(links[p.id] || '').trim(), later = p.id === 'facebook' || p.id === 'twitter', name = p.id === 'twitter' ? 'إكس' : p.name;
-            return `<button type="button" class="sm-fx-social${has ? '' : later ? ' is-later' : ' is-missing'}" onclick="window.smOpenClientSocial(event, '${esc(b.id)}', '${p.id}')" aria-label="${has ? `افتح ${name}` : `${name} ناقص، أضف الرابط`}" title="${has ? name : `${name} ناقص`}">${p.svg}</button>`;
+            return `<button type="button" class="sm-fx-social${has ? '' : later ? ' is-later' : ' is-missing'}" onclick="window.smOpenClientSocial(event, '${esc(b.id)}', '${p.id}')" oncontextmenu="event.preventDefault(); window.smEditSocialLink('${esc(b.id)}', '${p.id}')" aria-label="${has ? `افتح ${name}` : `${name} ناقص، أضف الرابط`}" title="${has ? name : `${name} ناقص`}">${p.svg}</button>`;
         }).join('');
         const cls = String(b.id) === leaving ? ' is-out' : fresh ? ' is-in' : swap ? ' is-swap' : '';
         return `<div class="sm-fx${cls}"${String(b.id) === leaving ? ' inert' : ''}><div class="sm-fx-clip"><div class="sm-fx-body">
@@ -154,6 +154,75 @@
         if (Object.keys(up).length) db.ref('ai_social_lists').update(up).catch(() => alert('الرقم ما انحفظ. تأكد من النت وجرب مرة ثانية.'));
     }
     addEventListener('pagehide', flush);
+
+    // رابط حساب واحد: تضغط منصة، وتطلع خانتها هي بس (المشرف 2026-12-28). يقبل الرابط أو اسم الحساب لحاله.
+    // الأيقونة اللي لها رابط تفتح الحساب، وتعديلها بضغطة مطولة أو كليك يمين
+    const SITES = {
+        instagram: [['instagram.com', 'instagr.am'], u => `https://www.instagram.com/${u}`],
+        tiktok: [['tiktok.com'], u => `https://www.tiktok.com/@${u}`],
+        snapchat: [['snapchat.com'], u => `https://www.snapchat.com/add/${u}`],
+        facebook: [['facebook.com', 'fb.com', 'fb.me'], u => `https://www.facebook.com/${u}`],
+        twitter: [['x.com', 'twitter.com'], u => `https://x.com/${u}`],
+        linkedin: [['linkedin.com', 'lnkd.in'], u => `https://www.linkedin.com/company/${u}`]
+    };
+    const siteName = id => id === 'twitter' ? 'إكس' : (SM_TRACK_SOCIALS.find(p => p.id === id) || {}).name || id;
+    const siteOf = host => Object.keys(SITES).find(id => SITES[id][0].some(h => host === h || host.endsWith('.' + h)));
+    function readLink(id, raw) {
+        const v = raw.trim();
+        if (!v) return { url: '' };
+        if (/^https?:|\/|^www\./i.test(v) || siteOf(v.toLowerCase())) {
+            let u;
+            try { u = new URL(/^https?:/i.test(v) ? v : 'https://' + v); } catch (e) { return { err: 'الرابط ناقص. انسخه مرة ثانية.' }; }
+            const at = siteOf(u.hostname.toLowerCase());
+            if (at !== id) return { err: at ? `هذا رابط ${siteName(at)}، والخانة حقت ${siteName(id)}.` : `هذا مو رابط ${siteName(id)}.` };
+            if (u.pathname.replace(/\//g, '') === '') return { err: 'الرابط ناقصه اسم الحساب.' };
+            const page = u.searchParams.get('id'); // فيسبوك: profile.php?id=، والباقي كله تتبع مشاركة
+            return { url: `https://${u.host}${u.pathname}${id === 'facebook' && page ? `?id=${page}` : ''}` };
+        }
+        const name = v.replace(/^@/, '');
+        return /^[\w.-]+$/.test(name) ? { url: SITES[id][1](name) } : { err: 'اكتب الرابط أو اسم الحساب بالإنجليزي.' };
+    }
+    window.smEditSocialLink = function (boardId, id) {
+        const b = boards.find(x => x.id === boardId), site = SM_TRACK_SOCIALS.find(p => p.id === id);
+        if (!b || !site) return;
+        const old = String((b.socialLinks || {})[id] || '').trim();
+        document.querySelectorAll('.sm-fx-link').forEach(x => x.remove());
+        const box = document.createElement('dialog');
+        box.className = 'sm-fx-link';
+        box.dir = 'rtl';
+        box.setAttribute('aria-labelledby', 'smLinkTitle');
+        box.innerHTML = `<form method="dialog" novalidate>
+            <button type="button" class="sm-fx-link-x" aria-label="إغلاق"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+            <span class="sm-fx-link-icon${old || id === 'facebook' || id === 'twitter' ? '' : ' is-missing'}" aria-hidden="true">${site.svg}</span>
+            <h2 id="smLinkTitle">${siteName(id)}</h2><p>${esc(b.title)}</p>
+            <input type="text" dir="auto" inputmode="url" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="الرابط أو اسم الحساب" aria-label="رابط ${siteName(id)} أو اسم الحساب" aria-describedby="smLinkErr" value="${esc(old)}">
+            <div id="smLinkErr" class="sm-fx-link-err" role="alert"></div>
+            <button type="submit" class="sm-fx-link-save">حفظ</button></form>`;
+        const input = box.querySelector('input'), err = box.querySelector('.sm-fx-link-err'), save = box.querySelector('.sm-fx-link-save');
+        const check = () => { err.textContent = ''; input.removeAttribute('aria-invalid'); save.disabled = !old && !input.value.trim(); };
+        input.addEventListener('input', check);
+        box.querySelector('.sm-fx-link-x').addEventListener('click', () => box.close());
+        box.addEventListener('pointerdown', e => { if (e.target === box) box.close(); }); // الضغط برا المربع
+        box.addEventListener('close', () => box.remove());
+        box.querySelector('form').addEventListener('submit', e => {
+            e.preventDefault();
+            const { url, err: why } = readLink(id, input.value);
+            if (why) { err.textContent = why; input.setAttribute('aria-invalid', 'true'); input.focus(); return; }
+            box.close();
+            if (url === old) return;
+            const now = boards.find(x => x.id === boardId) || b, k = cloudBoards.findIndex(x => x && x.id === boardId);
+            now.socialLinks = Object.assign({}, now.socialLinks, { [id]: url });
+            if (!url) delete now.socialLinks[id];
+            if (window.isClientView) saveState();
+            else if (k >= 0 && window.fullCloudDataLoaded) db.ref('ai_social_lists').update({ [`${k}/socialLinks/${id}`]: url || null }).catch(() => alert('الرابط ما انحفظ. تأكد من النت وجرب مرة ثانية.'));
+            render();
+        });
+        document.body.appendChild(box);
+        check();
+        box.showModal();
+        input.focus();
+        input.select();
+    };
     // الجزء اللي ينزل ويطلع: في الجوال غير الكمبيوتر
     function scroller(el) {
         while (el && !(el.scrollHeight > el.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(el).overflowY))) el = el.parentElement;
