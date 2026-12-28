@@ -6010,38 +6010,53 @@ window.smPeriodOf = function(board, ref) {
     return { y, m, key: `${y}-${m}`, start, end: new Date(y, m + 1, 1) };
 };
 
-// This month's posts split into videos (postType "video") and images (everything else), same split as
-// "تم تسوية", against the contract's required counts, for the current month
-// (or the exact month a sheet asks for with {year, month, exact: true})
-window.getClientMonthStats = function(board) {
+// شهور العميل من ديسمبر 2026 لين الحين. الشهر المفتوح = أقدم شهر ما خلص كله وانشر كله (المشرف 2026-12-28: «يوم 1 يناير بدك
+// تطلعه 0 ونحن مش مخلصين حق الشهر الماضي»)، والشغل الجديد يسد أقدم شهر ناقص أول. اللي زاد عن شهره ما ينتقل للي بعده.
+window.smMonthsOf = function(board) {
+    const now = window.smPeriodOf(board), current = now.y * 12 + now.m, KINDS = ['videos', 'images'];
+    const num = v => (v === undefined || v === null || v === '') ? null : (parseInt(v, 10) || 0);
+    const raw = i => {
+        const at = (field, n) => (board[field] && board[field][`${Math.floor(n / 12)}-${n % 12}`]) || null;
+        // المطلوب يتكرر من آخر شهر له رقم. و«خلص» لو ما انكتب ينعد من التقويم
+        let contract = null;
+        for (let n = i; !contract && n >= i - 12; n--) contract = at('monthlyContract', n);
+        const prefix = `${Math.floor(i / 12)}-${i % 12}-`;
+        const posts = (board.cards || []).filter(c => c && !c.isClientDayNote && c.dateStr && c.dateStr.startsWith(prefix));
+        const video = posts.filter(c => c.postType === 'video').length, cal = { videos: video, images: posts.length - video };
+        const made = at('monthlyDone', i) || {}, out = at('monthlyPosted', i), ok = at('monthlyApproved', i) || {};
+        const r = { i };
+        KINDS.forEach(k => {
+            const done = num(made[k]);
+            r[k] = { required: num((contract || {})[k]) || 0, done: done === null ? cal[k] : done, posted: out ? num(out[k]) || 0 : null, approved: num(ok[k]) };
+        });
+        return r;
+    };
+    const list = [];
+    for (let i = 2026 * 12 + 11; i <= current; i++) list.push(raw(i));
+    list.forEach((r, n) => KINDS.forEach(k => {
+        // أول الشهر قبل ما ينكتب رقمه: لو الشهر اللي قبله محسوب، فهذا صفر مو «ما انحسب»
+        if (r[k].posted === null && n && list[n - 1][k].posted !== null) r[k].posted = 0;
+        ['done', 'posted', 'approved'].forEach(f => list.slice(n + 1).forEach(later => {
+            const take = r[k][f] === null ? 0 : Math.max(0, Math.min(r[k].required - r[k][f], later[k][f] || 0));
+            if (take) { r[k][f] += take; later[k][f] -= take; }
+        }));
+    }));
+    const short = r => KINDS.some(k => r[k].required > Math.min(r[k].posted || 0, Math.max(r[k].done, r[k].posted || 0)));
+    const first = list.find(short);
+    return { current, open: first ? first.i : current, raw, at: i => list.find(r => r.i === i) || raw(i) };
+};
+
+// أرقام شهر واحد للعميل، فيديوهات وصور: للفريق الشهر المفتوح (أو at = السنة × 12 + الشهر من 0)، ولصفحة العميل الشهر المعروض
+window.getClientMonthStats = function(board, at) {
     const now = new Date();
     const view = window.activeSocialMonthView;
     const period = window.smPeriodOf(board, now);
-    const usePeriod = !window.isClientView && !(view && view.exact);
-    const year = usePeriod ? period.y : (view ? view.year : now.getFullYear());
-    const month = usePeriod ? period.m : (view ? view.month : now.getMonth());
-    const prefix = `${year}-${month}-`;
-    const posts = (board.cards || []).filter(c => c && !c.isClientDayNote && c.dateStr && c.dateStr.startsWith(prefix));
-    let contract = (board.monthlyContract && board.monthlyContract[`${year}-${month}`]) || null;
-    for (let i = 1, cy = year, cm = month; !contract && i <= 12; i++) {
-        cm--; if (cm < 0) { cm = 11; cy--; }
-        contract = (board.monthlyContract && board.monthlyContract[`${cy}-${cm}`]) || null;
-    }
-    contract = contract || {};
-    // "Done" entered with − + (the calendar is hidden for the team); falls back to the calendar's posts
-    const manual = (board.monthlyDone && board.monthlyDone[`${year}-${month}`]) || {};
-    const pick = (v, fallback) => (v === undefined || v === null || v === '') ? fallback : (parseInt(v, 10) || 0);
-    const calVideos = posts.filter(c => c.postType === 'video').length;
-    const videos = { done: pick(manual.videos, calVideos), required: parseInt(contract.videos, 10) || 0 };
-    const images = { done: pick(manual.images, posts.length - calVideos), required: parseInt(contract.images, 10) || 0 };
-    // How many of this month's work the client approved (filled from the client's own words)
-    const okMonth = (board.monthlyApproved && board.monthlyApproved[`${year}-${month}`]) || {};
-    videos.approved = pick(okMonth.videos, null);
-    images.approved = pick(okMonth.images, null);
+    const months = window.smMonthsOf(board);
+    const monthIndex = at !== undefined ? at : !window.isClientView ? months.open : view ? view.year * 12 + view.month : now.getFullYear() * 12 + now.getMonth();
+    const year = Math.floor(monthIndex / 12), month = monthIndex % 12;
+    const { videos, images } = window.isClientView ? months.raw(monthIndex) : months.at(monthIndex);
     // What went out was surely made, so «انشر» never shows above «خلص» (supervisor 2026-12-28)
-    const outMonth = (!window.isClientView && board.monthlyPosted && board.monthlyPosted[`${year}-${month}`]) || {};
-    videos.done = Math.max(videos.done, pick(outMonth.videos, 0));
-    images.done = Math.max(images.done, pick(outMonth.images, 0));
+    if (!window.isClientView) [videos, images].forEach(s => { s.done = Math.max(s.done, s.posted || 0); });
     const total = videos.done + images.done;
     const hasRequirement = videos.required > 0 || images.required > 0;
     const allMet = videos.done >= videos.required && images.done >= images.required;
@@ -6050,53 +6065,25 @@ window.getClientMonthStats = function(board) {
     const reqTotal = videos.required + images.required;
     const pct = reqTotal ? Math.round((Math.min(videos.done, videos.required) + Math.min(images.done, images.required)) / reqTotal * 100) : null;
     // How much of the month has gone, to judge whether that % is on time
-    const monthIndex = year * 12 + month, nowIndex = period.y * 12 + period.m;
+    const nowIndex = period.y * 12 + period.m;
     const timePct = monthIndex < nowIndex ? 100 : (monthIndex > nowIndex ? 0 : Math.max(0, Math.min(100, Math.round((now - period.start) / (period.end - period.start) * 100))));
     let health = 'unset';
     if (pct !== null) health = pct >= 100 ? 'done' : (pct >= timePct - 15 ? 'good' : (pct >= timePct - 35 ? 'warn' : 'risk'));
     const healthLabel = { done: 'خلص ✓', good: 'ماشي كويس', warn: 'متأخر شوي', risk: 'خطر', unset: 'المطلوب مش محدد' }[health];
-    // Posting (supervisor 2026-12-16): how much of what we owe this month already went out on the client's accounts.
-    // What wasn't posted in earlier months joins this month's need, counted only from months whose posted number was recorded
-    // أول الشهر قبل ما ينكتب رقمه: لو الشهر اللي قبله محسوب، فهذا صفر مو «ما انحسب»
-    const postedAll = board.monthlyPosted || {}, before = monthIndex - 1;
-    const postedMonth = postedAll[`${year}-${month}`] || (monthIndex === nowIndex && postedAll[`${Math.floor(before / 12)}-${before % 12}`] ? {} : null);
-    const lateBefore = kind => {
-        const chain = [];
-        let y = year, m = month;
-        for (let i = 0; i < 12; i++) {
-            m--; if (m < 0) { m = 11; y--; }
-            const p = board.monthlyPosted && board.monthlyPosted[`${y}-${m}`];
-            if (!p || p[kind] === undefined || p[kind] === null || p[kind] === '') break;
-            chain.push({ y, m, n: parseInt(p[kind], 10) || 0 });
-        }
-        let late = 0;
-        chain.reverse().forEach(c => {
-            let ct = board.monthlyContract && board.monthlyContract[`${c.y}-${c.m}`];
-            for (let i = 1, cy = c.y, cm = c.m; !ct && i <= 12; i++) {
-                cm--; if (cm < 0) { cm = 11; cy--; }
-                ct = board.monthlyContract && board.monthlyContract[`${cy}-${cm}`];
-            }
-            late = Math.max(0, ((ct && parseInt(ct[kind], 10)) || 0) + late - c.n);
-        });
-        return late;
-    };
-    [['videos', videos], ['images', images]].forEach(([kind, s]) => {
-        s.posted = postedMonth ? pick(postedMonth[kind], 0) : null;
-        s.late = lateBefore(kind);
-        s.postNeed = s.required + s.late;
-        // Made but the client hasn't approved it yet: not a posting delay
-        s.waiting = (s.approved === null || s.approved === undefined) ? 0 : Math.max(0, s.done - Math.max(s.approved, s.posted || 0));
+    // Posting (supervisor 2026-12-16): how much of this month's work already went out on the client's accounts
+    const counted = videos.posted !== null || images.posted !== null;
+    [videos, images].forEach(s => {
+        // Made but the client hasn't approved it yet: not a posting delay, as long as the month isn't over
+        s.waiting = s.approved === null ? 0 : Math.max(0, s.done - Math.max(s.approved, s.posted || 0));
     });
-    const postNeed = videos.postNeed + images.postNeed;
-    const share = add => Math.round((Math.min(videos.posted + add * videos.waiting, videos.postNeed) + Math.min(images.posted + add * images.waiting, images.postNeed)) / postNeed * 100);
-    const postPct = postedMonth && postNeed ? share(0) : null;
-    const postFair = postedMonth && postNeed ? share(1) : null;
+    const share = add => Math.round([videos, images].reduce((n, s) => n + Math.min((s.posted || 0) + add * s.waiting, s.required), 0) / reqTotal * 100);
+    const postPct = counted && reqTotal ? share(0) : null;
+    const postFair = postPct === null ? null : share(monthIndex < nowIndex ? 0 : 1);
     let postHealth = 'unset';
     if (postPct !== null) postHealth = postPct >= 100 ? 'done' : (postFair >= timePct - 15 ? 'good' : (postFair >= timePct - 35 ? 'warn' : 'risk'));
-    const postLabel = { done: 'انشر كله ✓', good: 'النشر ماشي', warn: 'النشر متأخر شوي', risk: 'النشر متأخر', unset: postedMonth ? 'المطلوب مش محدد' : 'النشر لسه ما انحسب' }[postHealth];
+    const postLabel = { done: 'انشر كله ✓', good: 'النشر ماشي', warn: 'النشر متأخر شوي', risk: 'النشر متأخر', unset: counted ? 'المطلوب مش محدد' : 'النشر لسه ما انحسب' }[postHealth];
     const waiting = videos.waiting + images.waiting;
-    const prevMonthName = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'][(month + 11) % 12];
-    return { videos, images, total, state, year, month, pct, timePct, health, healthLabel, postPct, postHealth, postLabel, waiting, prevMonthName };
+    return { videos, images, total, state, year, month, pct, timePct, health, healthLabel, postPct, postHealth, postLabel, waiting };
 };
 
 // Saves the client pill order shown in #socialClientTabs as the boards array order (agency boards stay first)

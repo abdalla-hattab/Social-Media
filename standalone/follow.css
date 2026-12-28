@@ -18,6 +18,7 @@ html.sm-fw-dragging, html.sm-fw-dragging * { cursor: grabbing !important; }
 .sm-fw-who { display: flex; flex-direction: column; min-width: 0; }
 .sm-fw-name { font-size: 20px; font-weight: 700; line-height: 26px; }
 .sm-fw-who small { font-size: 15px; font-weight: 400; line-height: 20px; color: #526075; }
+.sm-fw-who small.is-old { font-weight: 700; color: #b91c1c; }
 .sm-fw-pct { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 14px; align-items: center; }
 .sm-fw-pct b { grid-column: 1; grid-row: 1; font-size: 24px; font-weight: 700; line-height: 1; }
 .sm-fw-pct i { grid-column: 2; height: 16px; border-radius: 99px; background: #e6e9f0; overflow: hidden; }

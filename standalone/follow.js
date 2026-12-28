@@ -4,6 +4,8 @@
     const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
     const MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
     let client = null, manage = false, open = null, fresh = false, leaving = null, last = null, bump = '', view = 'videos', leaveView = 'videos', swap = false;
+    let stay = null, leaveStay = null; // بعد أول زائد أو ناقص تبقى اللوحة على شهرها لين تنقفل، ولو اكتمل
+    const statsOf = b => String(b.id) === open && stay !== null ? window.getClientMonthStats(b, stay) : window.getClientMonthStats(b);
 
     function noTarget(b, st) {
         const c = b.monthlyContract || {}, here = st.year * 12 + st.month;
@@ -18,17 +20,22 @@
     const left = n => n === 1 ? 'باقي يوم' : n === 2 ? 'باقي يومين' : `باقي ${n} ${n <= 10 ? 'أيام' : 'يوم'}`;
 
     function homeHtml(list) {
-        const rows = list.map(b => ({ b, st: window.getClientMonthStats(b) }));
+        const rows = list.map(b => ({ b, st: statsOf(b) }));
         // ترتيب المشرف أول (followOrder، من السحب). اللي ما ترتب: الأقل نشر أول، واللي ما له عدد آخر شي
         const key = r => [r.b.followOrder || Infinity, r.st.pct === null ? 1 : 0, r.st.postPct || 0, r.st.pct || 0];
         rows.sort((x, y) => { const p = key(x), q = key(y), i = p.findIndex((v, n) => v !== q[n]); return i < 0 ? 0 : p[i] < q[i] ? -1 : 1; });
+        // اللي ما خلص شهره يبقى عليه لين يخلصه (المشرف 2026-12-28)
+        const note = st => {
+            const gap = st.year * 12 + st.month - now.getFullYear() * 12 - here, name = MONTHS[st.month];
+            return gap > 0 ? `<small>محسوب لشهر ${name}</small>` : gap === 0 ? '' : st.pct >= 100 && st.postPct >= 100 ? `<small>خلص ${name} ✓</small>` : `<small class="is-old">لسه ${name}</small>`;
+        };
         const now = new Date(), here = now.getMonth(), days = new Date(now.getFullYear(), here + 1, 0).getDate() - now.getDate() + 1;
         return `<div class="sm-fw-table">
             <div class="sm-fw-month"><b>${MONTHS[here]}</b>: ${left(days)}</div>
             <div class="sm-fw-line sm-fw-headrow" aria-hidden="true"><span></span><span>خلص</span><span>انشر</span></div>
-            ${rows.map(({ b, st }) => `<button type="button" class="sm-fw-line${String(b.id) === open ? ' is-open' : ''}" data-fw-client="${esc(b.id)}" aria-expanded="${String(b.id) === open}"><span class="sm-fw-who"><span class="sm-fw-name">${esc(b.title)}</span>${st.month === here ? '' : `<small>محسوب لشهر ${MONTHS[st.month]}</small>`}</span>${st.pct === null
+            ${rows.map(({ b, st }) => `<button type="button" class="sm-fw-line${String(b.id) === open ? ' is-open' : ''}" data-fw-client="${esc(b.id)}" aria-expanded="${String(b.id) === open}"><span class="sm-fw-who"><span class="sm-fw-name">${esc(b.title)}</span>${note(st)}</span>${st.pct === null
                 ? `<span class="sm-fw-unset">${noTarget(b, st)}</span>`
-                : cell(st.pct, st.health, 'خلص') + cell(st.postPct || 0, st.postHealth, 'انشر')}</button>${String(b.id) === open || String(b.id) === leaving ? panelHtml(b, st) : ''}`).join('')}
+                : cell(st.pct, st.health, 'خلص') + cell(st.postPct || 0, st.postHealth, 'انشر')}</button>${String(b.id) === open || String(b.id) === leaving ? panelHtml(b, String(b.id) === leaving && leaveStay !== null ? window.getClientMonthStats(b, leaveStay) : st) : ''}`).join('')}
         </div>
         <div class="sm-fw-key"><span class="is-good">ماشي</span><span class="is-warn">متأخر شوي</span><span class="is-risk">متأخر</span></div>`;
     }
@@ -44,8 +51,8 @@
         return `<svg viewBox="0 0 100 100" aria-hidden="true">${s}</svg>`;
     }
     const SIGN = { '-1': '<path d="M6 12h12"/>', 1: '<path d="M6 12h12M12 6v12"/>' };
-    function tile(kind, field, label, n, need, min) {
-        const btn = d => `<button type="button" class="sm-fx-step" data-fx-step="${d}" data-fx-kind="${kind}" data-fx-field="${field}" aria-label="${d > 0 ? 'زود' : 'نقص'} ${label}"${d < 0 && (n || 0) <= min ? ' disabled' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${SIGN[d]}</svg></button>`;
+    function tile(kind, field, label, n, need, min, full) {
+        const btn = d => `<button type="button" class="sm-fx-step" data-fx-step="${d}" data-fx-kind="${kind}" data-fx-field="${field}" aria-label="${d > 0 ? 'زود' : 'نقص'} ${label}"${(d < 0 ? (n || 0) <= min : full && n >= need) ? ' disabled' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${SIGN[d]}</svg></button>`;
         const b = bump.startsWith(`${kind}|${field}|`) ? ` class="${bump.endsWith('-1') ? 'is-down' : 'is-up'}"` : '';
         return `<div class="sm-fx-tile is-${field}" role="group" aria-label="${label}">${btn(-1)}<div class="sm-fx-dial">${ring(need, field === 'need' ? 0 : n || 0)}<b${b}>${n === null ? '؟' : n}</b></div>${btn(1)}<span>${label}</span></div>`;
     }
@@ -55,8 +62,9 @@
         // فيديوهات ولا صور: نفس المربعات الثلاث تتبدل، والرقم جنب الاسم هو المطلوب بالشهر (ولو ما فيه مطلوب، اللي خلص)
         const tab = (kind, title) => `<button type="button" data-fx-view="${kind}" aria-pressed="${kind === shown}">${title}${st[kind].required || st[kind].done ? `<i>${st[kind].required || st[kind].done}</i>` : ''}</button>`;
         const group = kind => {
-            const s = st[kind];
-            return `<div class="sm-fx-group"><div class="sm-fx-tiles">${tile(kind, 'need', 'المطلوب', known ? s.required : null, s.required, 0)}${tile(kind, 'done', 'خلص', s.done, s.required, s.posted || 0)}${tile(kind, 'out', 'انشر', s.posted || 0, s.required, 0)}</div></div>`;
+            // شهر فات واكتمل: الزيادة تنحسب للشهر اللي بعده، فزر الزائد يوقف
+            const s = st[kind], past = st.year * 12 + st.month < window.smMonthsOf(b).current;
+            return `<div class="sm-fx-group"><div class="sm-fx-tiles">${tile(kind, 'need', 'المطلوب', known ? s.required : null, s.required, 0)}${tile(kind, 'done', 'خلص', s.done, s.required, s.posted || 0, past)}${tile(kind, 'out', 'انشر', s.posted || 0, s.required, 0, past)}</div></div>`;
         };
         const links = b.socialLinks || {};
         // إنستغرام وتيك توك وسناب الناقص منها أحمر، وفيسبوك وإكس لبعدين فالناقص منها باهت
@@ -74,21 +82,19 @@
 
     // شهور العميل دوائر، من بداية عقده لين الحين والجديد أول: كم خلص وكم انشر. شهر ما انحسب يطلع «؟»
     function monthsHtml(b) {
-        const at = (y, m) => y * 12 + m, now = window.smPeriodOf(b), last = at(now.y, now.m);
+        const at = (y, m) => y * 12 + m, now = window.smPeriodOf(b), last = at(now.y, now.m), on = window.smMonthsOf(b).open;
         const saved = (y, m) => ['monthlyDone', 'monthlyPosted'].some(f => b[f] && b[f][`${y}-${m}`]);
         const s = String(b.contractStartDate || '').split('-').map(Number);
         const from = s[0] > 2000 ? at(s[0], s[1] - 1) + (s[2] > 20 ? 1 : 0) : Math.min(last, ...[...Object.keys(b.monthlyDone || {}), ...Object.keys(b.monthlyPosted || {})].map(k => at(...k.split('-').map(Number))));
-        const view = window.activeSocialMonthView;
         let html = '';
         for (let i = last; i >= from; i--) {
-            const y = Math.floor(i / 12), m = i % 12, known = i === last || saved(y, m), name = MONTHS[m] + (y === now.y ? '' : ` ${y}`);
-            window.activeSocialMonthView = { year: y, month: m, exact: true };
-            const v = window.getClientMonthStats(b).videos, out = v.posted || 0;
+            const y = Math.floor(i / 12), m = i % 12, known = i >= on || saved(y, m), name = MONTHS[m] + (y === now.y ? '' : ` ${y}`);
+            const { videos: v, images: p } = window.getClientMonthStats(b, i), out = v.posted || 0;
+            if (i > on && !(v.done + p.done)) continue; // ما انفتح لسه وما فيه شغل
             html += known
-                ? `<div class="sm-fm${i === last ? ' is-now' : ''}" role="group" aria-label="${name}: خلص ${v.done} وانشر ${out}"><div class="is-done">${ring(v.required, v.done)}</div><div class="is-out">${ring(v.required, out)}</div><h3>${name}</h3><p class="is-done"><b>${v.done}</b> خلص</p><p class="is-out"><b>${out}</b> انشر</p></div>`
+                ? `<div class="sm-fm${i === on ? ' is-now' : ''}" role="group" aria-label="${name}: خلص ${v.done} وانشر ${out}"><div class="is-done">${ring(v.required, v.done)}</div><div class="is-out">${ring(v.required, out)}</div><h3>${name}</h3><p class="is-done"><b>${v.done}</b> خلص</p><p class="is-out"><b>${out}</b> انشر</p></div>`
                 : `<div class="sm-fm is-none" role="group" aria-label="${name}: ما انحسب"><div class="is-done">${ring(0, 0)}</div><h3>${name}</h3><p><b>؟</b></p><p>ما انحسب</p></div>`;
         }
-        window.activeSocialMonthView = view;
         return `<div class="sm-fm-all">${html}</div>`;
     }
 
@@ -132,6 +138,8 @@
     function toggle(id) {
         leaving = open;
         leaveView = view;
+        leaveStay = stay;
+        stay = null;
         view = 'videos';
         open = open === id ? null : id;
         if (open) activeBoardId = open;
@@ -163,12 +171,31 @@
     function stepBy(kind, field, d) {
         const b = boards.find(x => String(x.id) === open);
         if (!b || !window.fullCloudDataLoaded) return;
-        const st = window.getClientMonthStats(b), s = st[kind], key = `${st.year}-${st.month}`;
-        const cur = { need: s.required, done: s.done, out: s.posted || 0 }[field];
-        const v = Math.max(field === 'done' ? s.posted || 0 : 0, Math.min(999, cur + d));
+        const read = () => { const s = statsOf(b)[kind]; return { need: s.required, done: s.done, out: s.posted || 0 }[field]; };
+        const st = statsOf(b), here = st.year * 12 + st.month, months = window.smMonthsOf(b), cur = read();
+        const v = Math.max(field === 'done' ? st[kind].posted || 0 : 0, Math.min(999, cur + d));
         if (v === cur) return;
-        const slot = `${open}|${field}|${key}`, now = field === 'need' ? { videos: st.videos.required, images: st.images.required } : {};
-        pend[slot] = { id: open, path: PATH[field], key, val: Object.assign(now, (pend[slot] || {}).val, { [kind]: v }) };
+        stay = here;
+        const own = i => months.raw(i)[kind][field === 'out' ? 'posted' : 'done'] || 0;
+        const put = (i, val) => {
+            const key = `${Math.floor(i / 12)}-${i % 12}`, slot = `${open}|${field}|${key}`;
+            pend[slot] = { id: open, path: PATH[field], key, val: Object.assign({}, (pend[slot] || {}).val, val) };
+            hold();
+        };
+        if (field === 'need') {
+            const was = { videos: st.videos.required, images: st.images.required };
+            // المطلوب يتكرر من الشهر اللي قبله: تعديل شهر فات ما يغير اللي بعده
+            if (here < months.current && !(b.monthlyContract || {})[`${Math.floor((here + 1) / 12)}-${(here + 1) % 12}`]) put(here + 1, was);
+            put(here, Object.assign(was, { [kind]: v }));
+        } else {
+            // الرقم المعروض فيه شغل الشهور اللي بعده: الزائد ينكتب في شهره، والناقص ينقص من الأحدث أول
+            for (let n = 0; n < 99 && read() !== v; n++) {
+                let i = here;
+                if (d < 0) for (i = months.current; i > here && !own(i); i--);
+                if (d < 0 && !own(i)) break;
+                put(i, { [kind]: own(i) + d });
+            }
+        }
         bump = `${kind}|${field}|${d}`;
         const focus = document.activeElement && document.activeElement.matches('.sm-fx-step:focus-visible');
         repaint();
