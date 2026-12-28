@@ -7402,14 +7402,18 @@ function renderSocialSchedulerApp(activeBoard) {
                 </div>
             </div>
 
-            <!-- Client Tabs below the title -->
-            <div style="width: 100%; display: flex; flex-wrap: wrap;">
+            <!-- المتابعة (follow.js): وين وصل كل عميل وعلى مين الدور، والأزرار القديمة تحت زر -->
+            ${(() => {
+                const smPillsHtml = `<div style="width: 100%; display: flex; flex-wrap: wrap;">
                 ${clientTabsHtml}
             </div>
             ${window.isClientView ? '' : `<div class="sm-health-key" aria-label="معنى الألوان">
                 <span><i class="is-good"></i>ماشي كويس</span><span><i class="is-warn"></i>متأخر شوي</span><span><i class="is-risk"></i>خطر</span><span><i class="is-done"></i>خلص</span><span><i class="is-unset"></i>المطلوب مش محدد</span>
                 <span class="sm-health-sides">يمين الاسم «انعمل» = كم سوّينا من المطلوب في العقد (الفيديوهات والصور مع بعض) · يسار الاسم «انشر» = كم نزل منه على حسابات العميل · الشهر يبدأ من يوم عقد كل عميل</span>
-            </div>`}
+            </div>`}`;
+                if (window.isClientView || !window.smFollowHtml) return smPillsHtml;
+                return window.smFollowHtml(boards.filter(b => b.type === 'social_scheduler').slice(2).filter(b => !b.isArchived && !b.isInactive), smPillsHtml);
+            })()}
             ${window.isClientView ? '' : window.smTrackCardHtml(activeBoard)}
         </div>
     `;

@@ -1,0 +1,48 @@
+/* شاشة المتابعة (follow.js)، المشرف 2026-12-28 */
+.sm-fw { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; direction: rtl; font-family: var(--font); }
+.sm-fw-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.sm-fw-group { --g: #111827; --gt: #fff; border: 2px solid var(--g); border-radius: 18px; overflow: hidden; background: #fff; }
+.sm-fw-group.is-rania { --g: #d11a2a; }
+.sm-fw-group.is-client { --g: #f2c230; --gt: #1f1a05; }
+.sm-fw-group.is-ok { --g: #128a3e; }
+.sm-fw-group.is-none { --g: #64748b; }
+.sm-fw-group h3 { margin: 0; padding: 10px 18px; display: flex; justify-content: space-between; align-items: center; background: var(--g); color: var(--gt); font-size: 18px; font-weight: 700; }
+.sm-fw-n { font-variant-numeric: tabular-nums; }
+.sm-fw-item + .sm-fw-item { border-top: 1px solid #e5e8ef; }
+.sm-fw-row { all: unset; box-sizing: border-box; width: 100%; cursor: pointer; display: grid; grid-template-columns: 130px minmax(0, 1fr) auto; gap: 4px 14px; align-items: center; padding: 13px 18px; min-height: 52px; color: #0d1324; text-align: right; }
+.sm-fw-row:hover { background: #f7f8fc; }
+.sm-fw-row:focus-visible { outline: 3px solid #6c5cff; outline-offset: -3px; }
+.sm-fw-name { font-size: 17px; font-weight: 700; }
+.sm-fw-text { font-size: 16px; line-height: 1.55; }
+.sm-fw-since { font-size: 15px; font-weight: 700; white-space: nowrap; }
+.sm-fw-chat { display: table; margin-top: 4px; padding: 2px 10px; border-radius: 9px; font-size: 14px; font-weight: 700; }
+.sm-fw-chat.is-open { background: #ffe3e3; color: #a80d1c; }
+.sm-fw-chat.is-ok { background: #dcfce7; color: #0c6428; }
+.sm-fw-item.is-open { background: #f7f8fc; }
+.sm-fw-more { padding: 2px 18px 16px; display: grid; gap: 8px; font-size: 16px; line-height: 1.55; color: #0d1324; }
+.sm-fw-more > div { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 14px; }
+.sm-fw-more i { font-style: normal; font-weight: 700; color: #475569; }
+.sm-fw-go { justify-self: start; margin-top: 4px; min-height: 44px; padding: 8px 20px; border: 0; border-radius: 12px; background: #0d1324; color: #fff; font: 700 15px var(--font); cursor: pointer; }
+.sm-fw-all { min-height: 44px; padding: 8px 18px; border: 1px solid #cfd5e1; border-radius: 12px; background: #fff; color: #334155; font: 700 15px var(--font); cursor: pointer; }
+.sm-fw-pills { width: 100%; }
+
+@media (max-width: 1000px) {
+    .sm-fw { grid-template-columns: minmax(0, 1fr); }
+    .sm-fw-col { display: contents; }
+    .sm-fw-group.is-me { order: 1; }
+    .sm-fw-group.is-rania { order: 2; }
+    .sm-fw-group.is-client { order: 3; }
+    .sm-fw-group.is-ok { order: 4; }
+    .sm-fw-group.is-none { order: 5; }
+}
+
+@media (max-width: 600px) {
+    .sm-fw-row { grid-template-columns: minmax(0, 1fr) auto; padding: 12px 14px; }
+    .sm-fw-name { grid-column: 1; grid-row: 1; font-size: 18px; }
+    .sm-fw-since { grid-column: 2; grid-row: 1; }
+    .sm-fw-text { grid-column: 1 / -1; grid-row: 2; }
+    .sm-fw-group h3 { padding: 10px 14px; font-size: 19px; }
+    .sm-fw-more { padding: 2px 14px 16px; }
+    .sm-fw-more > div { grid-template-columns: 96px minmax(0, 1fr); gap: 10px; }
+    .sm-fw-go, .sm-fw-all { width: 100%; justify-self: stretch; }
+}
