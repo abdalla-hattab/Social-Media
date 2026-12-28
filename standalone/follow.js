@@ -1,5 +1,5 @@
 // الشاشة الأساس (المشرف 2026-12-28): كل عميل بنسبتين بس، كم خلص وكم انشر. الضغط على العميل ينزّل لوحته تحته:
-// المطلوب وخلص وانشر، الزائد يمين والناقص يسار والرقم في النص. الباقي كله ورا «كل التفاصيل».
+// المطلوب وخلص وانشر، الزائد يمين والناقص يسار والرقم في النص. واللي مو موجود فيها بس ورا «تفاصيل أكثر».
 (function () {
     const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
     const MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
@@ -63,18 +63,28 @@
         return `<div class="sm-fx${cls}"${String(b.id) === leaving ? ' inert' : ''}><div class="sm-fx-clip"><div class="sm-fx-body">
             <div class="sm-fx-view" role="group" aria-label="فيديوهات ولا صور">${tab('videos', 'فيديوهات')}${tab('images', 'صور')}</div>
             <div class="sm-fx-groups">${group(shown)}</div>
-            <div class="sm-fx-foot"><div>${social}</div><button type="button" class="sm-fx-more" data-fx-more>كل التفاصيل</button></div>
+            <div class="sm-fx-foot"><div>${social}</div><button type="button" class="sm-fx-more" data-fx-more>تفاصيل أكثر</button></div>
         </div></div></div>`;
     }
 
-    window.smFollowHtml = function (list, pillsHtml, trackHtml) {
-        last = [list, pillsHtml, trackHtml];
+    // «تفاصيل أكثر»: الاسم واللي مو موجود في اللوحة بس، وتحته خطوات العقد وأشهره
+    const count = (n, one, two, few, many) => !n ? '' : n === 1 ? one : n === 2 ? two : `${n} ${n <= 10 ? few : many}`;
+    function moreHead(b) {
+        const st = window.getClientMonthStats(b);
+        const wait = [count(st.videos.waiting, 'فيديو واحد', 'فيديوهين', 'فيديوهات', 'فيديو'), count(st.images.waiting, 'صورة وحدة', 'صورتين', 'صور', 'صورة')].filter(Boolean).join(' و');
+        return `<div class="sm-fw-more"><button type="button" class="sm-fw-btn" data-fw-home>→ كل العملاء</button>
+            <div><h2>${esc(b.title)}</h2><p>شغل ${window.smPeriodLabel(b, st.year, st.month)}</p></div>
+            ${wait ? `<strong>⏳ ينتظر موافقة العميل: ${wait}</strong>` : ''}</div>`;
+    }
+
+    window.smFollowHtml = function (list, pillsHtml) {
+        last = [list, pillsHtml];
         hold();
         const b = client && list.find(x => String(x.id) === client);
         if (!b) client = null;
         document.documentElement.dataset.fw = b ? 'full' : 'short';
         return `<div class="sm-fw" id="smFollow">${b
-            ? `<button type="button" class="sm-fw-btn" data-fw-home>→ كل العملاء</button>${trackHtml}`
+            ? moreHead(b)
             : `${homeHtml(list)}<button type="button" class="sm-fw-btn" data-fw-manage aria-expanded="${manage}">${manage ? 'إخفاء' : 'إضافة عميل'}</button>${manage ? `<div class="sm-fw-pills">${pillsHtml}</div>` : ''}`}</div>`;
     };
 

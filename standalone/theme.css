@@ -1507,7 +1507,6 @@ h1, h2, h3, h4, h5 {
     font-size: 11.5px;
 }
 
-
 /* ==========================================================================
    2026-12-11 المشرف: شاشة أبسط. الأزرار تطلع من الأيقونة، والباقي مخفي لين نرجعه
    ========================================================================== */
@@ -1614,78 +1613,6 @@ h1, h2, h3, h4, h5 {
 }
 .sm-step-arrow.is-done { color: #10b981; }
 
-/* ==========================================================================
-   Client tracking card (under the client list): step, social accounts,
-   videos and images done this month. Agency view only.
-   ========================================================================== */
-.sm-track {
-    width: 100%;
-    box-sizing: border-box;
-    margin-top: 14px;
-    padding: 16px 18px;
-    background: var(--surface-solid);
-    border: 1px solid var(--line);
-    border-radius: var(--r-lg);
-    box-shadow: var(--shadow-1);
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: "head socials" "progress progress";
-    gap: 14px 18px;
-    align-items: center;
-    font-family: var(--font);
-}
-.sm-track-head { grid-area: head; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-width: 0; }
-.sm-track-name { font-size: 22px; font-weight: 800; color: var(--ink); line-height: 1.3; }
-.sm-track-stage {
-    display: inline-flex; align-items: center; gap: 8px; min-width: 0;
-    padding: 5px 12px 5px 6px; border-radius: 999px;
-    background: var(--accent-soft); color: var(--accent-ink);
-    font-size: 13px; font-weight: 700; line-height: 1.5;
-}
-.sm-track-stage span { flex-shrink: 0; padding: 1px 8px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 12px; font-variant-numeric: tabular-nums; }
-.sm-track-stage.is-done { background: var(--ok-soft); color: #047857; }
-.sm-track-stage.is-done span { background: var(--ok); }
-.sm-track-socials { grid-area: socials; display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
-.sm-track-social {
-    position: relative; width: 42px; height: 42px; border-radius: 13px; border: 0; padding: 0;
-    display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
-    background: var(--b); color: var(--c);
-    transition: transform 0.15s var(--ease), box-shadow 0.15s var(--ease);
-}
-.sm-track-social:hover { transform: translateY(-2px); box-shadow: 0 8px 18px -8px var(--c); }
-.sm-track-social.is-missing { background: var(--surface-sunk); color: #a3aab8; outline: 1.5px dashed #cbd5e1; outline-offset: -1.5px; }
-.sm-track-social-add {
-    position: absolute; bottom: -4px; left: -4px; width: 18px; height: 18px; border-radius: 50%;
-    background: #f59e0b; color: #fff; font: 800 13px/18px var(--font); box-shadow: 0 0 0 2px #fff;
-}
-.sm-track-progress { grid-area: progress; display: flex; flex-direction: column; gap: 10px; }
-.sm-track-month { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px; font-weight: 700; color: var(--ink-2); }
-.sm-track-edit {
-    border: 1px solid var(--accent-ring); background: var(--accent-soft); color: var(--accent-ink);
-    font: 700 13px var(--font); padding: 6px 12px; border-radius: 10px; cursor: pointer;
-}
-.sm-track-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.sm-track-tile { --t: var(--accent); background: var(--surface-sunk); border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
-.sm-track-tile.is-done { --t: var(--ok); background: var(--ok-soft); }
-.sm-track-tile.is-unset { --t: #94a3b8; }
-.sm-track-tile-label { font-size: 14px; font-weight: 700; color: var(--ink-2); }
-.sm-track-tile-num { display: flex; align-items: baseline; gap: 6px; font-variant-numeric: tabular-nums; }
-.sm-track-tile-num b { font-size: 30px; font-weight: 800; color: var(--ink); line-height: 1; }
-.sm-track-tile-num span { font-size: 15px; font-weight: 600; color: var(--ink-3); }
-.sm-track-bar { height: 8px; border-radius: 99px; background: rgba(15, 23, 42, 0.08); overflow: hidden; }
-.sm-track-bar i { display: block; height: 100%; border-radius: 99px; background: var(--t); }
-.sm-track-tile-foot { font-size: 13px; font-weight: 700; color: var(--t); }
-.sm-track-tile-ok { margin-top: 4px; font-size: 12.5px; font-weight: 700; color: #166534; }
-.sm-track-tile.is-going .sm-track-tile-foot { color: #b45309; }
-
-/* «المطلوب» boxes: tap to change the required count */
-.sm-track-req { --t: var(--accent-ink); font: inherit; text-align: start; border: 1px dashed var(--accent-ring); background: var(--accent-soft); cursor: pointer; }
-.sm-track-req .sm-track-tile-num b { color: var(--accent-ink); }
-.sm-track-req .sm-track-tile-foot { color: var(--ink-3); font-weight: 600; }
-.sm-track-req.is-unset { border-color: #f5c46b; background: #fffbeb; }
-.sm-track-req.is-unset .sm-track-tile-num b { color: #b45309; }
-.sm-track-req.is-unset .sm-track-tile-foot { color: #b45309; font-weight: 700; }
-
 /* The social icons now live in the card, so the day panel doesn't repeat them */
 html:not(.sm-client-mode) .sm-sidebar-socials { display: none !important; }
 
@@ -1694,11 +1621,6 @@ html:not(.sm-client-mode) .sm-sidebar-socials { display: none !important; }
 .sm-steps-toggle { display: none; }
 
 @media (max-width: 768px) {
-    .sm-track { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "socials" "progress"; padding: 14px; gap: 12px; }
-    .sm-track-name { font-size: 20px; }
-    .sm-track-socials { justify-content: flex-start; }
-    .sm-track-social { width: 44px; height: 44px; }
-    .sm-track-tile-num b { font-size: 26px; }
 
     /* Steps: the current one and the next one, joined by a down arrow; the rest behind a button */
     .sm-pipeline-wrapper:not(.is-expanded) .sm-pipeline-stage:not(.active):not(.is-next),
@@ -1778,90 +1700,6 @@ html:not(.sm-client-mode) .sm-main-content > div:first-child { flex: 1 1 auto !i
 @keyframes sm-ptr-spin { to { transform: rotate(360deg); } }
 
 /* ==========================================================================
-   «المطلوب» window: one type (videos or images), − and + to change it.
-   A card in the middle on computers, a sheet from the bottom on phones.
-   ========================================================================== */
-.sm-track-req { position: relative; }
-.sm-track-req-edit {
-    position: absolute; bottom: 12px; left: 12px; padding: 4px 10px; border-radius: 999px; direction: ltr;
-    background: #fff; color: var(--accent-ink); font: 800 12px/1.4 var(--font); letter-spacing: 1px;
-    box-shadow: 0 0 0 1px var(--accent-ring);
-}
-.sm-track-req.is-unset .sm-track-req-edit { color: #b45309; box-shadow: 0 0 0 1px #f5c46b; }
-
-.sm-req-overlay {
-    position: fixed; inset: 0; z-index: 10000; display: flex; align-items: center; justify-content: center;
-    background: rgba(15, 23, 42, 0); transition: background 0.22s ease, backdrop-filter 0.22s ease;
-}
-.sm-req-overlay.is-open { background: rgba(15, 23, 42, 0.45); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
-.sm-req-sheet {
-    --g: linear-gradient(135deg, #6c5cff, #8b5cf6 55%, #20c4e8);
-    --glow: rgba(108, 92, 255, 0.75);
-    position: relative; box-sizing: border-box; width: min(380px, calc(100% - 32px));
-    padding: 26px 22px 22px; border-radius: 28px; background: #fff; direction: rtl; font-family: var(--font);
-    box-shadow: 0 30px 80px -20px rgba(15, 23, 42, 0.45);
-    opacity: 0; transform: translateY(16px) scale(0.97);
-    transition: transform 0.26s cubic-bezier(0.2, 0.9, 0.3, 1.15), opacity 0.2s ease;
-}
-.sm-req-overlay.is-images .sm-req-sheet { --g: linear-gradient(135deg, #f43f5e, #f59e0b); --glow: rgba(244, 63, 94, 0.6); }
-.sm-req-overlay.is-open .sm-req-sheet { opacity: 1; transform: none; }
-.sm-req-grip { display: none; }
-.sm-req-close {
-    position: absolute; top: 18px; left: 18px; width: 34px; height: 34px; border: 0; border-radius: 50%;
-    background: #f1f5f9; color: #64748b; font-size: 14px; cursor: pointer;
-}
-.sm-req-head { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; padding-left: 40px; }
-.sm-req-icon {
-    flex-shrink: 0; width: 52px; height: 52px; border-radius: 16px; display: flex; align-items: center; justify-content: center;
-    background: var(--g); color: #fff; box-shadow: 0 12px 24px -12px var(--glow);
-}
-.sm-req-title { font-size: 20px; font-weight: 800; color: var(--ink); line-height: 1.3; }
-.sm-req-sub { margin-top: 2px; font-size: 13px; font-weight: 600; color: var(--ink-3); }
-.sm-req-stepper {
-    display: flex; align-items: center; justify-content: space-between; gap: 10px;
-    padding: 14px; border-radius: 24px; background: #f5f6fa;
-}
-.sm-req-step {
-    flex-shrink: 0; width: 64px; height: 64px; border: 0; border-radius: 20px;
-    display: flex; align-items: center; justify-content: center;
-    font: 500 34px/1 var(--font); cursor: pointer; touch-action: manipulation;
-    -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
-    transition: transform 0.12s ease, opacity 0.15s ease;
-}
-.sm-req-step:active { transform: scale(0.9); }
-.sm-req-step.is-plus { background: var(--g); color: #fff; box-shadow: 0 12px 24px -12px var(--glow); }
-.sm-req-step.is-minus { background: #fff; color: var(--ink); box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.1); }
-.sm-req-step:disabled { opacity: 0.35; cursor: default; transform: none; }
-.sm-req-value { flex: 1; min-width: 0; text-align: center; }
-.sm-req-num {
-    width: 100%; padding: 0; border: 0; outline: none; background: transparent; text-align: center;
-    font: 800 58px/1.05 var(--font); color: var(--ink); font-variant-numeric: tabular-nums; caret-color: var(--accent);
-}
-.sm-req-num.is-bump { animation: sm-req-bump 0.22s ease; }
-@keyframes sm-req-bump { 40% { transform: scale(1.14); } }
-.sm-req-unit { margin-top: 4px; font-size: 13px; font-weight: 700; color: var(--ink-3); }
-.sm-req-done { margin: 14px 0 18px; text-align: center; font-size: 13px; font-weight: 600; color: var(--ink-3); }
-.sm-req-done b { color: var(--ink); font-size: 14px; }
-.sm-req-save {
-    width: 100%; height: 54px; border: 0; border-radius: 18px; cursor: pointer;
-    background: var(--ink); color: #fff; font: 800 16px var(--font);
-    box-shadow: 0 14px 28px -14px rgba(15, 23, 42, 0.7); transition: transform 0.12s ease;
-}
-.sm-req-save:active { transform: scale(0.98); }
-
-@media (max-width: 768px) {
-    .sm-req-overlay { align-items: flex-end; }
-    .sm-req-sheet {
-        width: 100%; border-radius: 28px 28px 0 0; padding: 12px 20px calc(22px + env(safe-area-inset-bottom));
-        opacity: 1; transform: translateY(100%); transition: transform 0.3s cubic-bezier(0.2, 0.9, 0.25, 1);
-    }
-    .sm-req-overlay.is-open .sm-req-sheet { transform: none; }
-    .sm-req-grip { display: block; width: 40px; height: 5px; margin: 0 auto 18px; border-radius: 99px; background: #e2e8f0; }
-    .sm-req-close { top: 28px; }
-    .sm-req-step { width: 72px; height: 72px; border-radius: 22px; }
-}
-
-/* ==========================================================================
    How each client is doing this month (supervisor 2026-12-13):
    % of the month's work done, coloured against how much of the month
    has gone. Green = on time, orange = a bit behind, red = in danger.
@@ -1890,32 +1728,6 @@ html:not(.sm-client-mode) .sm-main-content > div:first-child { flex: 1 1 auto !i
 .sm-health-key i.is-done  { background: #15803d; }
 .sm-health-key i.is-unset { background: #cbd5e1; }
 
-/* Status strip in the tracking card */
-.sm-track { grid-template-areas: "head socials" "health health" "progress progress"; }
-.sm-track-health {
-    grid-area: health; display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px;
-    padding: 10px 14px; border-radius: 16px; font-family: var(--font);
-    background: #f1f5f9; color: #475569;
-}
-.sm-track-health b { font-size: 24px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
-.sm-track-health span { font-size: 15px; font-weight: 800; }
-.sm-track-health small { margin-inline-start: auto; font-size: 12px; font-weight: 600; opacity: 0.8; }
-.sm-track-health.is-good { background: #dcfce7; color: #15803d; }
-.sm-track-health.is-done { background: #16a34a; color: #fff; }
-.sm-track-health.is-warn { background: #ffedd5; color: #c2410c; }
-.sm-track-health.is-risk { background: #fee2e2; color: #b91c1c; box-shadow: inset 0 0 0 1.5px #fca5a5; }
-
-/* Done boxes are buttons now: tap to record what's finished */
-.sm-track-done { position: relative; width: 100%; border: 0; font: inherit; text-align: start; color: inherit; cursor: pointer; }
-.sm-track-done .sm-track-req-edit { box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.12); color: var(--ink-2); }
-.sm-track-done.is-done .sm-track-req-edit { color: #15803d; box-shadow: 0 0 0 1px #86efac; }
-.sm-req-overlay.is-done-mode .sm-req-sheet { --g: linear-gradient(135deg, #10b981, #06b6d4); --glow: rgba(16, 185, 129, 0.6); }
-
-@media (max-width: 768px) {
-    .sm-track { grid-template-areas: "head" "health" "socials" "progress"; }
-    .sm-track-health small { flex-basis: 100%; margin-inline-start: 0; }
-}
-
 /* ==========================================================================
    Posting next to making (supervisor 2026-12-16): the % right of a client's
    name = this month's work made, the % left of it = what already went out on
@@ -1923,11 +1735,7 @@ html:not(.sm-client-mode) .sm-main-content > div:first-child { flex: 1 1 auto !i
    ========================================================================== */
 /* physical margins: the badge is direction:ltr for the number, so inline-start would be its left side */
 .sm-client-post { margin-left: 8px; margin-right: -6px; }
-.sm-track-healths { grid-area: health; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.sm-track-healths .sm-track-health { grid-area: auto; }
-.sm-track-health em { flex-basis: 100%; font-style: normal; font-size: 12.5px; font-weight: 700; opacity: 0.85; }
-.sm-track-tile-late { font-size: 12.5px; font-weight: 700; color: #b91c1c; }
-.sm-track-tile-wait { font-size: 12.5px; font-weight: 700; color: #6d28d9; }
+
 .sm-health-sides { flex-basis: 100%; font-weight: 700; color: var(--ink-2); }
 
 /* 2026-12-20 المشرف: «انعمل» فوق الرقم اللي يمين الاسم، و«انشر» فوق اللي يساره */

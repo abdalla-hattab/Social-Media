@@ -710,17 +710,6 @@ const appContainer = document.getElementById('appContainer');
 window.globalDeleteTargetId = null;
 window.globalDeleteStepCount = 0;
 
-// Where a client is in this month's steps (the month the calendar shows)
-window.getClientStage = function(board) {
-    const now = new Date();
-    const y = window.activeSocialMonthView ? window.activeSocialMonthView.year : now.getFullYear();
-    const m = window.activeSocialMonthView ? window.activeSocialMonthView.month : now.getMonth();
-    const stages = (board.pipeline && board.pipeline.stages) || [];
-    const pl = (board.monthlyPipelines && board.monthlyPipelines[`${y}-${m}`]) || board.pipeline || {};
-    const index = Math.max(0, Math.min(pl.activeStageIndex || 0, Math.max(stages.length - 1, 0)));
-    return { index, total: stages.length, name: stages[index] || '', done: stages.length > 0 && index === stages.length - 1 };
-};
-
 // The client's social media accounts: tap to open the account, or add the link when it's missing
 const SM_TRACK_SOCIALS = [
     { id: 'instagram', name: 'إنستغرام', color: '#e1306c', bg: '#fdeef4', svg: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6" fill="currentColor"/></svg>' },
@@ -740,220 +729,6 @@ window.smOpenClientSocial = function(event, boardId, platform) {
         return;
     }
     window.smEditSocialLink(boardId, platform);
-};
-
-// One type (videos or images) of one month, in a sheet with − and +:
-// mode 'required' = what the contract asks for, mode 'done' = what's finished
-window.smOpenRequiredSheet = function(boardId, kind, year, month, mode) {
-    const board = boards.find(b => b.id === boardId);
-    if (!board) return;
-    const old = document.getElementById('smReqSheet');
-    if (old) old.remove();
-    const isDone = mode === 'done';
-    const isPosted = mode === 'posted';
-    const monthKey = `${year}-${month}`;
-    const isVid = kind === 'videos';
-    let done = 0, required = 0, posted = 0, need = 0;
-    try {
-        const saved = window.activeSocialMonthView;
-        window.activeSocialMonthView = { year, month, exact: true };
-        const st = window.getClientMonthStats(board)[kind];
-        done = st.done; required = st.required; posted = st.posted || 0; need = st.postNeed || 0;
-        window.activeSocialMonthView = saved;
-    } catch (e) {}
-    let value = isPosted ? posted : (isDone ? done : required);
-    const target = isPosted ? need : required;
-    const startValue = value;
-    const monthNames = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
-    const esc = v => (window.smEscapeHTML ? window.smEscapeHTML(v || '') : String(v || ''));
-    const icon = isVid
-        ? '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="14" height="14" rx="3"/><path d="m16.5 10 5-3v10l-5-3"/></svg>'
-        : '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4.5-4.5L5 21"/></svg>';
-    const unit = n => isVid ? (n >= 3 && n <= 10 ? 'فيديوهات' : 'فيديو') : (n >= 3 && n <= 10 ? 'صور' : 'صورة');
-    const unitText = n => isPosted ? `${unit(n)} ${n === 1 ? 'انشر' : 'انشروا'}` : (isDone ? `${unit(n)} ${n === 1 ? 'خلص' : 'خلصوا'}` : `${unit(n)} هالشهر`);
-
-    const wrap = document.createElement('div');
-    wrap.id = 'smReqSheet';
-    wrap.className = 'sm-req-overlay' + (isVid ? ' is-videos' : ' is-images') + ((isDone || isPosted) ? ' is-done-mode' : '');
-    wrap.innerHTML = `
-        <div class="sm-req-sheet" role="dialog" aria-modal="true" aria-labelledby="smReqTitle">
-            <div class="sm-req-grip" aria-hidden="true"></div>
-            <button type="button" class="sm-req-close" aria-label="إغلاق">✕</button>
-            <div class="sm-req-head">
-                <div class="sm-req-icon">${icon}</div>
-                <div>
-                    <div class="sm-req-title" id="smReqTitle">${isPosted ? 'اللي انشر من ال' + (isVid ? 'فيديوهات' : 'صور') : (isDone ? 'اللي خلص من ال' + (isVid ? 'فيديوهات' : 'صور') : 'المطلوب ' + (isVid ? 'فيديوهات' : 'صور'))}</div>
-                    <div class="sm-req-sub">${esc(board.title)} · ${monthNames[month]} ${year}</div>
-                </div>
-            </div>
-            <div class="sm-req-stepper">
-                <button type="button" class="sm-req-step is-minus" data-d="-1" aria-label="أنقص واحد">−</button>
-                <div class="sm-req-value">
-                    <input class="sm-req-num" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" aria-label="العدد المطلوب" value="${value}">
-                    <div class="sm-req-unit">${unitText(value)}</div>
-                </div>
-                <button type="button" class="sm-req-step is-plus" data-d="1" aria-label="زيد واحد">+</button>
-            </div>
-            <div class="sm-req-done">${isPosted ? `المطلوب نشره: <b>${need || '—'}</b><span class="sm-req-left"></span>` : (isDone ? `المطلوب: <b>${required || '—'}</b><span class="sm-req-left"></span>` : `انعمل لحد هلّق: <b>${done}</b>`)}</div>
-            <button type="button" class="sm-req-save">حفظ</button>
-        </div>`;
-    document.body.appendChild(wrap);
-    requestAnimationFrame(() => wrap.classList.add('is-open'));
-
-    const input = wrap.querySelector('.sm-req-num');
-    const unitEl = wrap.querySelector('.sm-req-unit');
-    const minus = wrap.querySelector('.is-minus');
-    const leftEl = wrap.querySelector('.sm-req-left');
-    const paintLeft = () => {
-        if (!leftEl || !target) return;
-        const left = target - value;
-        leftEl.textContent = left > 0 ? ` · باقي ${left}` : (left === 0 ? (isPosted ? ' · انشروا كلهم ✓' : ' · خلصوا كلهم ✓') : ` · زيادة ${-left}`);
-    };
-    const paint = (bump) => {
-        input.value = value;
-        unitEl.textContent = unitText(value);
-        minus.disabled = value <= 0;
-        paintLeft();
-        if (bump) { input.classList.remove('is-bump'); void input.offsetWidth; input.classList.add('is-bump'); }
-    };
-    const step = d => {
-        const next = Math.max(0, Math.min(999, value + d));
-        if (next === value) return;
-        value = next;
-        if (navigator.vibrate) navigator.vibrate(8);
-        paint(true);
-    };
-    wrap.querySelectorAll('.sm-req-step').forEach(btn => {
-        const d = parseInt(btn.dataset.d, 10);
-        let holdT = null, repT = null, held = false;
-        const stop = () => { clearTimeout(holdT); clearInterval(repT); };
-        // Hold the button to keep counting
-        btn.addEventListener('pointerdown', () => { held = false; stop(); holdT = setTimeout(() => { held = true; repT = setInterval(() => step(d), 90); }, 450); });
-        ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => btn.addEventListener(ev, stop));
-        btn.addEventListener('click', () => { if (held) { held = false; return; } step(d); });
-    });
-    input.addEventListener('input', () => {
-        input.value = input.value.replace(/[^0-9٠-٩]/g, '').replace(/[٠-٩]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c));
-        value = Math.min(999, parseInt(input.value, 10) || 0);
-        unitEl.textContent = unitText(value);
-        minus.disabled = value <= 0;
-        paintLeft();
-    });
-    input.addEventListener('focus', () => input.select());
-    input.addEventListener('blur', () => paint(false));
-
-    const close = () => {
-        document.removeEventListener('keydown', onKey);
-        wrap.classList.remove('is-open');
-        setTimeout(() => wrap.remove(), 220);
-    };
-    const save = () => {
-        if (value !== startValue) {
-            // A Firebase sync while the sheet was open replaces the board objects, so look it up again
-            const b = boards.find(x => x.id === boardId) || board;
-            if (isPosted) {
-                if (!b.monthlyPosted) b.monthlyPosted = {};
-                b.monthlyPosted[monthKey] = Object.assign({}, b.monthlyPosted[monthKey] || {}, { [kind]: value });
-            } else if (isDone) {
-                if (!b.monthlyDone) b.monthlyDone = {};
-                b.monthlyDone[monthKey] = Object.assign({}, b.monthlyDone[monthKey] || {}, { [kind]: value });
-            } else {
-                if (!b.monthlyContract) b.monthlyContract = {};
-                const prev = b.monthlyContract[monthKey] || { images: 0, videos: 0 };
-                b.monthlyContract[monthKey] = { images: parseInt(prev.images, 10) || 0, videos: parseInt(prev.videos, 10) || 0, [kind]: value };
-            }
-            window.saveState();
-            render();
-            if (typeof showToast === 'function') showToast(isPosted ? `صار اللي انشر ${value} ${unit(value)}` : (isDone ? `صار اللي خلص ${value} ${unit(value)}` : `المطلوب صار ${value} ${unit(value)}`));
-        }
-        close();
-    };
-    const onKey = e => { if (e.key === 'Escape') close(); else if (e.key === 'Enter') save(); };
-    document.addEventListener('keydown', onKey);
-    wrap.addEventListener('click', e => { if (e.target === wrap) close(); });
-    wrap.querySelector('.sm-req-close').addEventListener('click', close);
-    wrap.querySelector('.sm-req-save').addEventListener('click', save);
-    paint(false);
-};
-
-window.smTrackCardHtml = function(board) {
-    if (!board || board.type !== 'social_scheduler') return '';
-    const esc = v => (window.smEscapeHTML ? window.smEscapeHTML(v || '') : String(v || ''));
-    const stats = window.getClientMonthStats(board);
-    const stage = window.getClientStage(board);
-    const monthNames = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
-    const links = board.socialLinks || {};
-    const socials = SM_TRACK_SOCIALS.map(p => {
-        const has = links[p.id] && String(links[p.id]).trim();
-        if (!has && (p.id === 'twitter' || p.id === 'linkedin')) return '';
-        return `<button type="button" class="sm-track-social${has ? '' : ' is-missing'}" style="--c:${p.color};--b:${p.bg}" onclick="window.smOpenClientSocial(event, '${board.id}', '${p.id}')" oncontextmenu="window.handleSocialIconContextMenu && window.handleSocialIconContextMenu(event, '${p.id}')" title="${has ? 'افتح ' + p.name : 'أضف رابط ' + p.name}" aria-label="${has ? 'افتح ' + p.name : 'أضف رابط ' + p.name}">
-            ${p.svg}${has ? '' : '<span class="sm-track-social-add">+</span>'}
-        </button>`;
-    }).join('');
-    const tile = (label, icon, s, kind) => {
-        const remaining = Math.max(0, s.required - s.done);
-        const pct = s.required ? Math.min(100, Math.round(s.done / s.required * 100)) : (s.done ? 100 : 0);
-        const state = !s.required ? 'is-unset' : (remaining === 0 ? 'is-done' : 'is-going');
-        const foot = !s.required ? 'المطلوب مش محدد' : (remaining === 0 ? 'خلصوا ✓' : `باقي ${remaining}`);
-        return `<button type="button" class="sm-track-tile sm-track-done ${state}" onclick="window.smOpenRequiredSheet('${board.id}', '${kind}', ${stats.year}, ${stats.month}, 'done')" title="اضغط لتسجيل اللي خلص">
-            <span class="sm-track-req-edit" aria-hidden="true">−&nbsp;+</span>
-            <div class="sm-track-tile-label">${icon} ${label}</div>
-            <div class="sm-track-tile-num"><b>${s.done}</b><span>من ${s.required || '—'}</span></div>
-            <div class="sm-track-bar"><i style="width:${pct}%"></i></div>
-            <div class="sm-track-tile-foot">${foot}</div>
-            ${s.approved === null || s.approved === undefined ? '' : `<div class="sm-track-tile-ok">✅ موافق عليه ${s.approved}</div>`}
-        </button>`;
-    };
-    // What went out on the client's accounts this month (supervisor 2026-12-16)
-    const postTile = (label, icon, s, kind) => {
-        const has = s.posted !== null && s.posted !== undefined;
-        const n = has ? s.posted : 0;
-        const need = s.postNeed;
-        const remaining = Math.max(0, need - n);
-        const pct = need ? Math.min(100, Math.round(n / need * 100)) : (n ? 100 : 0);
-        const state = !has || !need ? 'is-unset' : (remaining === 0 ? 'is-done' : 'is-going');
-        const foot = !has ? 'لسه ما انحسب' : (!need ? 'المطلوب مش محدد' : (remaining === 0 ? 'انشروا كلهم ✓' : `باقي ${remaining} ما انشروا`));
-        return `<button type="button" class="sm-track-tile sm-track-done sm-track-post ${state}" onclick="window.smOpenRequiredSheet('${board.id}', '${kind}', ${stats.year}, ${stats.month}, 'posted')" title="اللي انشر في حسابات العميل هالشهر">
-            <span class="sm-track-req-edit" aria-hidden="true">−&nbsp;+</span>
-            <div class="sm-track-tile-label">📣 ${label} انشرت</div>
-            <div class="sm-track-tile-num"><b>${has ? n : '—'}</b><span>من ${need || '—'}</span></div>
-            <div class="sm-track-bar"><i style="width:${pct}%"></i></div>
-            <div class="sm-track-tile-foot">${foot}</div>
-            ${s.late ? `<div class="sm-track-tile-late">+${s.late} متأخر من ${stats.prevMonthName}</div>` : ''}
-            ${s.waiting ? `<div class="sm-track-tile-wait">⏳ ينتظر موافقة العميل ${s.waiting}</div>` : ''}
-        </button>`;
-    };
-    const reqTile = (label, icon, n) => `<button type="button" class="sm-track-tile sm-track-req${n ? '' : ' is-unset'}" onclick="window.smOpenRequiredSheet('${board.id}', '${label === 'صور' ? 'images' : 'videos'}', ${stats.year}, ${stats.month})" title="اضغط لتعديل المطلوب">
-            <span class="sm-track-req-edit" aria-hidden="true">−&nbsp;+</span>
-            <div class="sm-track-tile-label">${icon} المطلوب ${label}</div>
-            <div class="sm-track-tile-num"><b>${n || '—'}</b><span>${n ? 'هالشهر' : 'مش محدد'}</span></div>
-            <div class="sm-track-tile-foot">${n ? 'حسب العقد' : 'اضغط وحدّده'}</div>
-        </button>`;
-    return `<section class="sm-track" aria-label="متابعة ${esc(board.title)}">
-        <div class="sm-track-head">
-            <div class="sm-track-name">${esc(board.title)}</div>
-            ${stage.total ? `<div class="sm-track-stage${stage.done ? ' is-done' : ''}" title="الخطوة الحالية"><span>${stage.index + 1}/${stage.total}</span>${esc(stage.name)}</div>` : ''}
-        </div>
-        <div class="sm-track-healths">
-            <div class="sm-track-health is-${stats.health}">
-                <em>🛠️ انعمل من المطلوب</em>
-                <b>${stats.pct === null ? '—' : stats.pct + '%'}</b>
-                <span>${stats.healthLabel}</span>
-                ${stats.pct === null ? '' : `<small>مرّ ${stats.timePct}% من الشهر</small>`}
-            </div>
-            <div class="sm-track-health is-${stats.postHealth}">
-                <em>📣 انشر من المطلوب</em>
-                <b>${stats.postPct === null ? '—' : stats.postPct + '%'}</b>
-                <span>${stats.postLabel}</span>
-                ${stats.waiting ? `<small>⏳ ${stats.waiting} ينتظر العميل</small>` : ''}
-            </div>
-        </div>
-        <div class="sm-track-socials">${socials}</div>
-        <div class="sm-track-progress">
-            <div class="sm-track-month">شغل ${window.smPeriodLabel ? window.smPeriodLabel(board, stats.year, stats.month) : `${monthNames[stats.month]} ${stats.year}`}</div>
-            <div class="sm-track-tiles">${tile('فيديوهات', '🎬', stats.videos, 'videos')}${tile('صور', '🖼️', stats.images, 'images')}${postTile('فيديوهات', '🎬', stats.videos, 'videos')}${stats.images.postNeed || stats.images.posted ? postTile('صور', '🖼️', stats.images, 'images') : ''}${reqTile('فيديوهات', '🎬', stats.videos.required)}${reqTile('صور', '🖼️', stats.images.required)}</div>
-        </div>
-    </section>`;
 };
 
 // Archive: the client leaves the pill grid and the Publish tab but keeps all its data;
@@ -5918,8 +5693,9 @@ window.generatePipelineHtml = function(board) {
         return parts.join(` <span style="color: ${color === '#ea580c' ? '#fed7aa' : '#bfdbfe'}; font-weight: 400; margin: 0 4px;">|</span> `);
     };
 
+    // هالشهر مكتوب في لوحة العميل، فيطلع هنا بس لما ينختار شهر ثاني
     let contractHtml = '';
-    if (!window.isClientView) {
+    if (!window.isClientView && monthKey !== window.smPeriodOf(board).key) {
         contractHtml = `
             <div class="sm-contract-req" onclick="window.editContract(${curY}, ${curM})" style="cursor: pointer; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; transition: all 0.2s; transform-origin: center; flex-shrink: 0;" onmouseover="this.style.transform='scale(1.02)'; this.style.opacity='0.9'" onmouseout="this.style.transform='scale(1)'; this.style.opacity='1'">
                 <div style="display: flex; align-items: center; margin-bottom: 4px; white-space: nowrap; gap: 6px;">
@@ -7422,9 +7198,8 @@ function renderSocialSchedulerApp(activeBoard) {
                 <span class="sm-health-sides">يمين الاسم «انعمل» = كم سوّينا من المطلوب في العقد (الفيديوهات والصور مع بعض) · يسار الاسم «انشر» = كم نزل منه على حسابات العميل · الشهر يبدأ من يوم عقد كل عميل</span>
             </div>`}`;
                 if (window.isClientView || !window.smFollowHtml) return smPillsHtml;
-                return window.smFollowHtml(boards.filter(b => b.type === 'social_scheduler').slice(2).filter(b => !b.isArchived && !b.isInactive), smPillsHtml, window.smTrackCardHtml(activeBoard));
+                return window.smFollowHtml(boards.filter(b => b.type === 'social_scheduler').slice(2).filter(b => !b.isArchived && !b.isInactive), smPillsHtml);
             })()}
-            ${window.isClientView || window.smFollowHtml ? '' : window.smTrackCardHtml(activeBoard)}
         </div>
     `;
     // The team only uses the tracking view now (supervisor 2026-12-13: hide calendar and the 4 tabs);

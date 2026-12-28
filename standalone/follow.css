@@ -27,6 +27,10 @@ html.sm-fw-dragging, html.sm-fw-dragging * { cursor: grabbing !important; }
 .sm-fw-key span::before { content: ''; width: 14px; height: 14px; border-radius: 50%; background: var(--c); }
 .sm-fw-btn { align-self: flex-start; min-height: 46px; padding: 8px 18px; border: 1px solid #c9d0dd; border-radius: 12px; background: #fff; color: #0d1324; font-size: 16px; font-weight: 700; cursor: pointer; }
 .sm-fw-pills { width: 100%; }
+.sm-fw-more { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
+.sm-fw-more h2 { margin: 0; font-size: 24px; font-weight: 700; line-height: 1.25; }
+.sm-fw-more p { margin: 0; font-size: 16px; color: #475569; }
+.sm-fw-more strong { padding: 8px 16px; border-radius: 12px; background: #ece9ff; color: #4a2fc4; font-size: 16px; font-weight: 700; }
 
 /* لوحة العميل: ألوان المسارات الكبرى (BRAND.md)، #06050D و#7C4DFF ولمسة #2BD9F0 */
 button.sm-fw-line.is-open { background: #06050D; color: #F4F1FF; border-top-color: #06050D; }
