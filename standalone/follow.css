@@ -180,8 +180,10 @@ button.sm-fw-line.is-open :is(.sm-fw-unset, .sm-fw-who small) { color: #B9A6FF; 
     .sm-fx-step svg { width: 24px; height: 24px; padding: 3px; stroke-width: 3; background: none; }
 }
 @media (max-width: 700px) {
-    .sm-fx-scores { grid-template-columns: repeat(max(3, var(--n)), minmax(0, 1fr)); gap: 8px; margin-top: 16px; } .sm-fx-scores.is-many { gap: 6px; } .is-many .sm-fx-ring { width: 56px; height: 56px; } .is-many .sm-fx-ring b { font-size: 16.5px; } .is-many .sm-fx-sname { font-size: 12.5px; gap: 4px; } .is-many .sm-fx-sname svg { width: 14px; height: 14px; }
+    .sm-fx-scores { grid-template-columns: repeat(max(3, var(--n)), minmax(0, 1fr)); gap: 8px; margin-top: 16px; } .sm-fx-scores.is-many { gap: 6px; } .is-many .sm-fx-ring { width: 56px; height: 56px; } .is-many .sm-fx-ring b { font-size: 16.5px; } 
     .sm-fx-score { flex-direction: column; gap: 6px; padding: 10px 4px; border-radius: 24px; } .sm-fx-ring { width: 62px; height: 62px; } .sm-fx-ring b { font-size: 18px; }
     .sm-fx-sname { flex-flow: row wrap; justify-content: center; gap: 2px 5px; font-size: 13.5px; } .sm-fx-sname svg { width: 16px; height: 16px; }
     .sm-fx-left { padding: 12px 16px; margin-top: 10px; } .sm-fx-left h4 { font-size: 16.5px; } .sm-fx-left p { font-size: 15.5px; padding: 7px 0; }
+    /* 4 منصات في صف الجوال: الأيقونة والاسم في سطر واحد دائما، حتى في الجوال الضيق */
+    .is-many .sm-fx-score { padding-inline: 2px; } .is-many .sm-fx-sname { flex-wrap: nowrap; gap: 3px; white-space: nowrap; font-size: min(12.5px, 3.2vw); } .is-many .sm-fx-sname svg { flex: none; width: 13px; height: 13px; }
 }
