@@ -7,9 +7,12 @@ html[data-fw="short"] .sm-app-wrapper > :not(:has(#smFollow)):not(.sm-ws-bar):no
 .sm-fw-pct.is-warn, .sm-fw-key .is-warn { --c: #f28c0f; }
 .sm-fw-pct.is-risk, .sm-fw-key .is-risk { --c: #d8202f; }
 .sm-fw-pct.is-unset { --c: #94a3b8; }
-.sm-fw-table { background: #fff; border: 1px solid #dfe3eb; border-radius: 20px; overflow: hidden; }
+.sm-fw-table { position: relative; background: #fff; border: 1px solid #dfe3eb; border-radius: 20px; overflow: hidden; }
 .sm-fw-line { width: 100%; display: grid; grid-template-columns: 190px minmax(0, 1fr) minmax(0, 1fr); gap: 44px; align-items: center; padding: 4px 26px; min-height: 48px; border: 0; border-top: 1px solid #e6e9f0; background: #fff; color: inherit; text-align: right; cursor: pointer; }
 button.sm-fw-line:hover { background: #f5f6fb; }
+button.sm-fw-line { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+button.sm-fw-line.is-drag { position: relative; z-index: 2; background: #eef0ff; box-shadow: 0 0 0 2px #6c5cff inset, 0 8px 22px rgba(15, 23, 42, .22); }
+html.sm-fw-dragging, html.sm-fw-dragging * { cursor: grabbing !important; }
 .sm-fw-headrow { min-height: 44px; border-top: 0; background: #f0f2f7; font-size: 20px; font-weight: 700; cursor: default; }
 .sm-fw-name { font-size: 20px; font-weight: 700; }
 .sm-fw-pct { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 14px; align-items: center; }

@@ -5177,8 +5177,10 @@ function render() {
         }
     });
 
-    const appWrapperEl = document.querySelector('.sm-app-wrapper');
-    const savedWrapperScroll = appWrapperEl ? appWrapperEl.scrollTop : 0;
+    // The part that scrolls: .sm-app-wrapper on a computer, .sm-main-content on a phone.
+    // window._smScroll waits for the timeout below, so two renders in a row return to the same place.
+    const smScrollEls = () => ['.sm-app-wrapper', '.sm-main-content'].map((s, i) => i && window.isClientView ? null : document.querySelector(s));
+    window._smScroll = window._smScroll || smScrollEls().map(el => el ? el.scrollTop : 0);
     const savedWindowScroll = window.scrollY;
 
     appContainer.innerHTML = '';
@@ -5223,8 +5225,9 @@ function render() {
     renderSocialSchedulerApp(activeBoard);
     
     setTimeout(() => {
-        const newWrapperEl = document.querySelector('.sm-app-wrapper');
-        if (newWrapperEl) newWrapperEl.scrollTop = savedWrapperScroll;
+        const at = window._smScroll;
+        window._smScroll = null;
+        if (at) smScrollEls().forEach((el, i) => { if (el) el.scrollTop = at[i]; });
         window.scrollTo(0, savedWindowScroll);
     }, 0);
     
