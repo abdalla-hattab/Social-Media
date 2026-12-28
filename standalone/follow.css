@@ -101,6 +101,25 @@ button.sm-fw-line.is-open :is(.sm-fw-unset, .sm-fw-who small) { color: #B9A6FF; 
 .sm-fx-social:hover, .sm-fx-more:hover { background: rgba(200, 190, 255, .24); color: #fff; }
 .sm-fx-social.is-missing:hover { background: rgba(255, 77, 102, .38); }
 .sm-fx-social:focus-visible, .sm-fx-more:focus-visible { outline: 2px solid #F4F1FF; outline-offset: 2px; }
+/* تقييم كل منصة من 100، والضغط يطلع اللي باقي لها */
+.sm-fx-scores { position: relative; display: grid; grid-template-columns: repeat(3, 196px); gap: 16px; justify-content: center; margin-top: 16px; }
+.sm-fx-score { --l: #3ddc84; display: flex; align-items: center; justify-content: center; gap: 12px; min-width: 0; min-height: 96px; padding: 12px 8px; border: 0; border-radius: 28px; background: rgba(200, 190, 255, .07); box-shadow: inset 0 0 0 1px rgba(200, 190, 255, .18); color: #F4F1FF; font-family: inherit; cursor: pointer; transition: background .18s, box-shadow .18s; -webkit-tap-highlight-color: transparent; }
+.sm-fx-score.is-warn { --l: #ffb020; } .sm-fx-score.is-risk { --l: #ff5c73; }
+.sm-fx-score:hover { background: rgba(200, 190, 255, .14); }
+.sm-fx-score[aria-expanded="true"] { background: rgba(124, 77, 255, .3); box-shadow: inset 0 0 0 1.5px #9B78FF; }
+.sm-fx-score:focus-visible { outline: 2px solid #F4F1FF; outline-offset: 2px; }
+.sm-fx-ring { position: relative; flex: none; width: 72px; height: 72px; display: grid; place-items: center; }
+.sm-fx-ring svg { position: absolute; inset: 0; transform: rotate(-90deg); overflow: visible; }
+.sm-fx-ring circle { fill: none; stroke: rgba(244, 241, 255, .16); stroke-width: 7; } .sm-fx-ring circle.is-lit { stroke: var(--l); stroke-linecap: round; }
+.sm-fx-score.is-risk .sm-fx-ring circle:only-child { stroke: rgba(255, 92, 115, .5); }
+.sm-fx-ring b { position: relative; font-size: 21px; font-weight: 700; direction: ltr; font-variant-numeric: tabular-nums; }
+.sm-fx-sname { display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 16px; font-weight: 600; white-space: nowrap; } .sm-fx-sname svg { width: 24px; height: 24px; }
+.sm-fx-sname small { font-size: 13px; font-weight: 500; color: #ff8a9b; }
+.sm-fx-left { position: relative; width: min(620px, 100%); margin: 14px auto 0; padding: 16px 22px; box-sizing: border-box; border-radius: 24px; background: rgba(200, 190, 255, .09); scroll-margin: 16px; }
+.sm-fx-left h4 { margin: 0 0 6px; font-size: 18px; font-weight: 700; color: #F4F1FF; }
+.sm-fx-left p { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; margin: 0; padding: 8px 0; font-size: 17px; line-height: 1.45; color: #F4F1FF; border-top: 1px solid rgba(200, 190, 255, .14); }
+.sm-fx-left b { flex: none; color: #3ddc84; direction: ltr; font-variant-numeric: tabular-nums; } .sm-fx-left b.is-none { color: #C8BEFF; }
+.sm-fx-left div { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 18px; margin-top: 10px; } .sm-fx-left small { font-size: 14px; color: #C8BEFF; }
 /* خانة رابط وحدة للمنصة المضغوطة */
 .sm-fx-link { width: min(420px, calc(100vw - 32px)); max-width: none; margin: 14vh auto auto; padding: 0; border: 0; border-radius: 34px; background: linear-gradient(165deg, #1c1638, #0b0919 62%); box-shadow: inset 0 0 0 1px rgba(200, 190, 255, .22), 0 30px 80px -20px rgba(124, 77, 255, .6); color: #F4F1FF; font-family: inherit; }
 .sm-fx-link::backdrop { background: rgba(6, 5, 13, .66); backdrop-filter: blur(6px); }
@@ -163,4 +182,10 @@ button.sm-fw-line.is-open :is(.sm-fw-unset, .sm-fw-who small) { color: #B9A6FF; 
     .sm-fx-dial circle { stroke-width: 6; }
     .sm-fx-step { padding-left: 3px; } .sm-fx-step[data-fx-step="1"] { padding-right: 3px; }
     .sm-fx-step svg { width: 24px; height: 24px; padding: 3px; stroke-width: 3; background: none; }
+}
+@media (max-width: 700px) {
+    .sm-fx-scores { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+    .sm-fx-score { flex-direction: column; gap: 6px; padding: 10px 4px; border-radius: 24px; } .sm-fx-ring { width: 62px; height: 62px; } .sm-fx-ring b { font-size: 18px; }
+    .sm-fx-sname { flex-flow: row wrap; justify-content: center; gap: 2px 5px; font-size: 13.5px; } .sm-fx-sname svg { width: 16px; height: 16px; } .sm-fx-sname small { flex-basis: 100%; text-align: center; font-size: 12px; }
+    .sm-fx-left { padding: 12px 16px; margin-top: 10px; } .sm-fx-left h4 { font-size: 16.5px; } .sm-fx-left p { font-size: 15.5px; padding: 7px 0; }
 }

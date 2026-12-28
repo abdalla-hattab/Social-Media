@@ -4,6 +4,7 @@
     const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
     const MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
     let client = null, manage = false, open = null, fresh = false, leaving = null, last = null, bump = '', view = 'videos', leaveView = 'videos', swap = false;
+    let pick = null; // المنصة المضغوطة من مربعات التقييم
     let stay = null, leaveStay = null; // بعد أول زائد أو ناقص تبقى اللوحة على شهرها لين تنقفل، ولو اكتمل
     const statsOf = b => String(b.id) === open && stay !== null ? window.getClientMonthStats(b, stay) : window.getClientMonthStats(b);
 
@@ -56,6 +57,58 @@
         const b = bump.startsWith(`${kind}|${field}|`) ? ` class="${bump.endsWith('-1') ? 'is-down' : 'is-up'}"` : '';
         return `<div class="sm-fx-tile is-${field}" role="group" aria-label="${label}">${btn(-1)}<div class="sm-fx-dial">${ring(need, field === 'need' ? 0 : n || 0)}<b${b}>${n === null ? '؟' : n}</b></div>${btn(1)}<span>${label}</span></div>`;
     }
+    // تقييم كل منصة من 100 (المشرف 2026-12-28: «عشان نكون عارفين دائما كل منصة فين واصلة وايش اللي باقي لها عشان تصير 100%»).
+    // الفيديوهات 40 تنحسب حية: كم انشر على المنصة نفسها (platformPosted) من المطلوب. والباقي ينقرأ من الحساب بعد ما ينفتح
+    // وينحفظ في platformScores: {البند: [كم أخذ، وش الناقص]}، وبند مو موجود = ما انشاف. الأداة: scripts/social_platform_score.py في العقل
+    const RATED = ['instagram', 'tiktok', 'snapchat'];
+    const PARTS = { highlights: ['الهايلايت', 15], bio: ['البايو', 10], link: ['الرابط وطريقة الطلب', 10], name: ['الاسم واليوزر', 10], photo: ['صورة الحساب', 10], covers: ['أغلفة الفيديوهات', 5] };
+    function scoreOf(b, st, id) {
+        if (!String((b.socialLinks || {})[id] || '').trim()) return { none: true, n: 0, left: [] };
+        const s = (b.platformScores || {})[id];
+        if (!s || !s.items) return { n: null, left: [] };
+        const rows = [], need = st.videos.required, on = st.year * 12 + st.month;
+        if (need) {
+            // شغل الشهر الجديد يكمل الشهر المفتوح، واللي راح منه لشهر قبله ما ينحسب مرتين
+            const months = window.smMonthsOf(b), last = Math.max(on, months.current);
+            let out = 0;
+            for (let i = on; i <= last; i++) out += (+((b.platformPosted || {})[`${Math.floor(i / 12)}-${i % 12}`] || {})[id] || 0) - (months.raw(i).videos.posted || 0) + (months.at(i).videos.posted || 0);
+            out = Math.max(0, out);
+            rows.push([40, Math.round(Math.min(1, out / need) * 40), `الفيديوهات: انشر ${out} من ${need}`]);
+        }
+        // سناب ما فيه أغلفة فيديوهات
+        Object.keys(PARTS).filter(k => k !== 'covers' || id !== 'snapchat').forEach(k => {
+            const it = s.items[k], full = PARTS[k][1], title = k === 'highlights' && id === 'tiktok' ? 'الفيديوهات المثبتة' : PARTS[k][0];
+            rows.push(it ? [full, +it[0] || 0, it[1] ? `${title}: ${it[1]}` : title] : [0, null, `${title}: ما انشاف لسه`]);
+        });
+        // بند ما انشاف ما ينحسب على المنصة، والباقي ينقاس من 100
+        const max = rows.reduce((t, r) => t + r[0], 0) || 1, got = rows.reduce((t, r) => t + (r[1] || 0), 0);
+        const n = Math.round(got / max * 100);
+        // النسبة + كل الأرقام اللي جنب البنود = 100 بالضبط
+        let sum = got, shown = n;
+        const left = rows.filter(r => r[1] === null || r[1] < r[0]).sort((x, y) => (y[1] === null ? 0 : y[0] - y[1]) - (x[1] === null ? 0 : x[0] - x[1])).map(r => {
+            if (r[1] === null) return { text: r[2], add: null };
+            sum += r[0] - r[1];
+            const upTo = Math.round(sum / max * 100), add = upTo - shown;
+            shown = upTo;
+            return { text: r[2], add };
+        });
+        return { n, at: s.at, left };
+    }
+    function scoresHtml(b, st, on) {
+        const site = id => SM_TRACK_SOCIALS.find(x => x.id === id);
+        const card = id => {
+            const { n, none } = scoreOf(b, st, id), name = site(id).name, tone = n === null ? 'none' : n >= 85 ? 'good' : n >= 60 ? 'warn' : 'risk';
+            return `<button type="button" class="sm-fx-score is-${tone}" data-fx-score="${id}"${none ? '' : ` aria-expanded="${on === id}"`} oncontextmenu="event.preventDefault(); window.smEditSocialLink('${esc(b.id)}', '${id}')" aria-label="${name}: ${none ? 'ما فيه حساب، أضف الرابط' : n === null ? 'ما تقيّم لسه' : `${n} من 100`}"><span class="sm-fx-ring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44"/>${n ? `<circle class="is-lit" cx="50" cy="50" r="44" pathLength="100" stroke-dasharray="${n} 100"/>` : ''}</svg><b>${n === null ? '؟' : `${n}%`}</b></span><span class="sm-fx-sname">${site(id).svg}<span>${name}</span>${none ? '<small>ما فيه حساب</small>' : ''}</span></button>`;
+        };
+        let left = '';
+        if (on) {
+            const { n, at, left: rows } = scoreOf(b, st, on), day = String(at || '').split('-').map(Number);
+            left = `<div class="sm-fx-left" role="region" aria-label="باقي على ${site(on).name}"><h4>${n === 100 ? `${site(on).name} كامل ✓` : n === null ? `${site(on).name}: ما تقيّم لسه` : `باقي على ${site(on).name} لين 100%`}</h4>
+                ${rows.map(r => `<p><span>${esc(r.text)}</span><b${r.add === null ? ' class="is-none"' : ''}>${r.add === null ? '؟' : `+${r.add}`}</b></p>`).join('')}
+                <div><button type="button" class="sm-fx-more" onclick="window.smOpenClientSocial(event, '${esc(b.id)}', '${on}')">افتح الحساب</button>${day[2] ? `<small>آخر تقييم: ${day[2]} ${MONTHS[day[1] - 1]}</small>` : ''}</div></div>`;
+        }
+        return `<div class="sm-fx-scores">${RATED.map(card).join('')}</div>${left}`;
+    }
     function panelHtml(b, st) {
         const known = Object.keys(b.monthlyContract || {}).length > 0;
         const shown = String(b.id) === leaving ? leaveView : view;
@@ -67,8 +120,8 @@
             return `<div class="sm-fx-group"><div class="sm-fx-tiles">${tile(kind, 'need', 'المطلوب', known ? s.required : null, s.required, 0)}${tile(kind, 'done', 'خلص', s.done, s.required, s.posted || 0, past)}${tile(kind, 'out', 'انشر', s.posted || 0, s.required, 0, past)}</div></div>`;
         };
         const links = b.socialLinks || {};
-        // إنستغرام وتيك توك وسناب الناقص منها أحمر، وفيسبوك وإكس لبعدين فالناقص منها باهت
-        const social = SM_TRACK_SOCIALS.filter(p => p.id !== 'linkedin' || String(links[p.id] || '').trim()).map(p => {
+        // إنستغرام وتيك توك وسناب في مربعات التقييم، وفيسبوك وإكس لبعدين فالناقص منها باهت
+        const social = SM_TRACK_SOCIALS.filter(p => !RATED.includes(p.id) && (p.id !== 'linkedin' || String(links[p.id] || '').trim())).map(p => {
             const has = !!String(links[p.id] || '').trim(), later = p.id === 'facebook' || p.id === 'twitter', name = p.id === 'twitter' ? 'إكس' : p.name;
             return `<button type="button" class="sm-fx-social${has ? '' : later ? ' is-later' : ' is-missing'}" onclick="window.smOpenClientSocial(event, '${esc(b.id)}', '${p.id}')" oncontextmenu="event.preventDefault(); window.smEditSocialLink('${esc(b.id)}', '${p.id}')" aria-label="${has ? `افتح ${name}` : `${name} ناقص، أضف الرابط`}" title="${has ? name : `${name} ناقص`}">${p.svg}</button>`;
         }).join('');
@@ -76,6 +129,7 @@
         return `<div class="sm-fx${cls}"${String(b.id) === leaving ? ' inert' : ''}><div class="sm-fx-clip"><div class="sm-fx-body">
             <div class="sm-fx-view" role="group" aria-label="فيديوهات ولا صور">${tab('videos', 'فيديوهات')}${tab('images', 'صور')}</div>
             <div class="sm-fx-groups">${group(shown)}</div>
+            ${scoresHtml(b, st, String(b.id) === leaving ? null : pick)}
             <div class="sm-fx-foot"><div>${social}</div><button type="button" class="sm-fx-more" data-fx-more>تفاصيل أكثر</button></div>
         </div></div></div>`;
     }
@@ -121,10 +175,11 @@
 
     document.addEventListener('click', e => {
         if (performance.now() < quietUntil) return; // الضغطة اللي تجي مع ترك العميل بعد السحب
-        const t = e.target.closest && e.target.closest('#smFollow :is([data-fw-client],[data-fw-home],[data-fw-manage],[data-fx-step],[data-fx-view],[data-fx-more])');
+        const t = e.target.closest && e.target.closest('#smFollow :is([data-fw-client],[data-fw-home],[data-fw-manage],[data-fx-step],[data-fx-view],[data-fx-score],[data-fx-more])');
         if (!t) return;
         if (t.dataset.fxStep) return stepBy(t.dataset.fxKind, t.dataset.fxField, +t.dataset.fxStep);
         if (t.dataset.fxView) { if (t.dataset.fxView === view) return; view = t.dataset.fxView; swap = true; repaint(); swap = false; const f = document.querySelector(`.sm-fx:not([inert]) [data-fx-view="${view}"]`); if (f) f.focus({ preventScroll: true }); return; }
+        if (t.dataset.fxScore) return choose(t.dataset.fxScore);
         if (t.dataset.fwClient) return toggle(t.dataset.fwClient);
         if ('fxMore' in t.dataset) client = open;
         else if ('fwHome' in t.dataset) client = null;
@@ -132,6 +187,18 @@
         render();
         if (!('fwManage' in t.dataset)) window._smScroll = [0, 0]; // شاشة ثانية = من أولها
     });
+
+    // الضغط على منصة يطلع اللي باقي لها، والضغط مرة ثانية يطويه. منصة بدون حساب = خانة رابطها
+    function choose(id) {
+        const b = boards.find(x => String(x.id) === open);
+        if (!b) return;
+        if (!String((b.socialLinks || {})[id] || '').trim()) return window.smEditSocialLink(b.id, id);
+        pick = pick === id ? null : id;
+        repaint();
+        const f = document.querySelector(`.sm-fx:not([inert]) [data-fx-score="${id}"]`), l = document.querySelector('.sm-fx-left');
+        if (f) f.focus({ preventScroll: true });
+        if (l) l.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
 
     // لوحة العميل تنزل تحته، والمفتوحة قبلها تنطوي معها
     let leaveTimer = 0;
@@ -141,6 +208,7 @@
         leaveStay = stay;
         stay = null;
         view = 'videos';
+        pick = null;
         open = open === id ? null : id;
         if (open) activeBoardId = open;
         fresh = true;
