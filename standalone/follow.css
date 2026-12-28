@@ -111,7 +111,9 @@ button.sm-fw-line.is-open :is(.sm-fw-unset, .sm-fw-who small) { color: #B9A6FF; 
 .sm-fx-ring svg { position: absolute; inset: 0; transform: rotate(-90deg); overflow: visible; }
 .sm-fx-ring circle { fill: none; stroke: rgba(244, 241, 255, .16); stroke-width: 7; } .sm-fx-ring circle.is-lit { stroke: var(--l); stroke-linecap: round; }
 .sm-fx-ring b { position: relative; font-size: 21px; font-weight: 700; direction: ltr; font-variant-numeric: tabular-nums; }
-.sm-fx-sname { display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 16px; font-weight: 600; white-space: nowrap; } .sm-fx-sname svg { width: 24px; height: 24px; }
+.sm-fx-sinfo { display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0; }
+.sm-fx-out { font-size: 15px; line-height: 20px; font-weight: 500; color: #CFC8EE; white-space: nowrap; } .sm-fx-out i { font-style: normal; } .sm-fx-out b { font-size: 19px; font-weight: 700; color: #F4F1FF; } .sm-fx-out.is-full, .sm-fx-out.is-full b { color: #3ddc84; }
+.sm-fx-sname { display: flex; flex-direction: row; align-items: center; gap: 7px; font-size: 16px; font-weight: 600; white-space: nowrap; } .sm-fx-sname svg { width: 20px; height: 20px; }
 .sm-fx-left { position: relative; width: min(620px, 100%); margin: 14px auto 0; padding: 16px 22px; box-sizing: border-box; border-radius: 24px; background: rgba(200, 190, 255, .09); scroll-margin: 16px; }
 .sm-fx-left h4 { margin: 0 0 6px; font-size: 18px; font-weight: 700; color: #F4F1FF; }
 .sm-fx-left p { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; margin: 0; padding: 8px 0; font-size: 17px; line-height: 1.45; color: #F4F1FF; border-top: 1px solid rgba(200, 190, 255, .14); }
@@ -185,5 +187,7 @@ button.sm-fw-line.is-open :is(.sm-fw-unset, .sm-fw-who small) { color: #B9A6FF; 
     .sm-fx-sname { flex-flow: row wrap; justify-content: center; gap: 2px 5px; font-size: 13.5px; } .sm-fx-sname svg { width: 16px; height: 16px; }
     .sm-fx-left { padding: 12px 16px; margin-top: 10px; } .sm-fx-left h4 { font-size: 16.5px; } .sm-fx-left p { font-size: 15.5px; padding: 7px 0; }
     /* 4 منصات في صف الجوال: الأيقونة والاسم في سطر واحد دائما، حتى في الجوال الضيق */
+    .sm-fx-sinfo { gap: 3px; } .sm-fx-out { font-size: 14px; line-height: 19px; } .sm-fx-out b { font-size: 17px; }
+    .is-many .sm-fx-out { font-size: min(13px, 3.3vw); } .is-many .sm-fx-out b { font-size: 16px; } .is-many .sm-fx-out i { display: none; }
     .is-many .sm-fx-score { padding-inline: 2px; } .is-many .sm-fx-sname { flex-wrap: nowrap; gap: 3px; white-space: nowrap; font-size: min(12.5px, 3.2vw); } .is-many .sm-fx-sname svg { flex: none; width: 13px; height: 13px; }
 }

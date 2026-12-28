@@ -65,16 +65,19 @@
     const RATED = ['instagram', 'tiktok', 'snapchat', 'facebook', 'twitter'];
     const linked = (b, id) => !!String((b.socialLinks || {})[id] || '').trim();
     const PARTS = { highlights: ['الهايلايت', 15], banner: ['صورة الغلاف', 15], bio: ['البايو', 10], link: ['الرابط وطريقة الطلب', 10], name: ['الاسم واليوزر', 10], photo: ['صورة الحساب', 10], covers: ['أغلفة الفيديوهات', 5] };
+    // كم فيديو انشر على المنصة نفسها لهالشهر. شغل الشهر الجديد يكمل الشهر المفتوح، واللي راح منه لشهر قبله ما ينحسب مرتين
+    function outOn(b, st, id) {
+        const on = st.year * 12 + st.month, months = window.smMonthsOf(b), last = Math.max(on, months.current);
+        let out = 0;
+        for (let i = on; i <= last; i++) out += (+((b.platformPosted || {})[`${Math.floor(i / 12)}-${i % 12}`] || {})[id] || 0) - (months.raw(i).videos.posted || 0) + (months.at(i).videos.posted || 0);
+        return Math.max(0, out);
+    }
     function scoreOf(b, st, id) {
         const s = (b.platformScores || {})[id];
         if (!s || !s.items) return { n: null, left: [] };
-        const rows = [], need = st.videos.required, on = st.year * 12 + st.month;
+        const rows = [], need = st.videos.required;
         if (need) {
-            // شغل الشهر الجديد يكمل الشهر المفتوح، واللي راح منه لشهر قبله ما ينحسب مرتين
-            const months = window.smMonthsOf(b), last = Math.max(on, months.current);
-            let out = 0;
-            for (let i = on; i <= last; i++) out += (+((b.platformPosted || {})[`${Math.floor(i / 12)}-${i % 12}`] || {})[id] || 0) - (months.raw(i).videos.posted || 0) + (months.at(i).videos.posted || 0);
-            out = Math.max(0, out);
+            const out = outOn(b, st, id);
             rows.push([40, Math.round(Math.min(1, out / need) * 40), `الفيديوهات: انشر ${out} من ${need}`]);
         }
         // سناب ما فيه أغلفة فيديوهات، وفيسبوك وإكس فيهم صورة غلاف فوق بدل الهايلايت
@@ -100,8 +103,8 @@
     function scoresHtml(b, st, on) {
         const site = id => SM_TRACK_SOCIALS.find(x => x.id === id);
         const card = id => {
-            const { n } = scoreOf(b, st, id), name = siteName(id), tone = n === null ? 'none' : n >= 85 ? 'good' : n >= 60 ? 'warn' : 'risk';
-            return `<button type="button" class="sm-fx-score is-${tone}" data-fx-score="${id}" aria-expanded="${on === id}" oncontextmenu="event.preventDefault(); window.smEditSocialLink('${esc(b.id)}', '${id}')" aria-label="${name}: ${n === null ? 'ما تقيّم لسه' : `${n} من 100`}"><span class="sm-fx-ring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44"/>${n ? `<circle class="is-lit" cx="50" cy="50" r="44" pathLength="100" stroke-dasharray="${n} 100"/>` : ''}</svg><b>${n === null ? '؟' : `${n}%`}</b></span><span class="sm-fx-sname">${site(id).svg}<span>${name}</span></span></button>`;
+            const { n } = scoreOf(b, st, id), name = siteName(id), need = st.videos.required, out = outOn(b, st, id), tone = n === null ? 'none' : n >= 85 ? 'good' : n >= 60 ? 'warn' : 'risk';
+            return `<button type="button" class="sm-fx-score is-${tone}" data-fx-score="${id}" aria-expanded="${on === id}" oncontextmenu="event.preventDefault(); window.smEditSocialLink('${esc(b.id)}', '${id}')" aria-label="${name}: ${n === null ? 'ما تقيّم لسه' : `${n} من 100`}، انشر ${out}${need ? ` من ${need}` : ''}"><span class="sm-fx-ring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44"/>${n ? `<circle class="is-lit" cx="50" cy="50" r="44" pathLength="100" stroke-dasharray="${n} 100"/>` : ''}</svg><b>${n === null ? '؟' : `${n}%`}</b></span><span class="sm-fx-sinfo"><span class="sm-fx-sname">${site(id).svg}<span>${name}</span></span><span class="sm-fx-out${need && out >= need ? ' is-full' : ''}">انشر <b>${out}</b>${need ? `<i> من ${need}</i>` : ''}</span></span></button>`;
         };
         let left = '';
         if (on) {
