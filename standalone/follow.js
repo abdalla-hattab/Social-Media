@@ -1,8 +1,9 @@
-// الشاشة الأساس (المشرف 2026-12-28): كل عميل بنسبتين بس، كم خلص وكم انشر. الضغط على العميل يفتح أرقامه زي أول.
+// الشاشة الأساس (المشرف 2026-12-28): كل عميل بنسبتين بس، كم خلص وكم انشر. الضغط على العميل ينزّل لوحته تحته:
+// المطلوب وخلص وانشر، الزائد يمين والناقص يسار والرقم في النص. الباقي كله ورا «كل التفاصيل».
 (function () {
     const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
     const MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
-    let client = null, manage = false;
+    let client = null, manage = false, open = null, fresh = false, leaving = null, last = null, bump = '';
 
     function noTarget(b, st) {
         const c = b.monthlyContract || {}, here = st.year * 12 + st.month;
@@ -20,14 +21,47 @@
         rows.sort((x, y) => { const p = key(x), q = key(y), i = p.findIndex((v, n) => v !== q[n]); return i < 0 ? 0 : p[i] < q[i] ? -1 : 1; });
         return `<div class="sm-fw-table">
             <div class="sm-fw-line sm-fw-headrow" aria-hidden="true"><span></span><span>خلص</span><span>انشر</span></div>
-            ${rows.map(({ b, st }) => `<button type="button" class="sm-fw-line" data-fw-client="${esc(b.id)}"><span class="sm-fw-name">${esc(b.title)}</span>${st.pct === null
+            ${rows.map(({ b, st }) => `<button type="button" class="sm-fw-line${String(b.id) === open ? ' is-open' : ''}" data-fw-client="${esc(b.id)}" aria-expanded="${String(b.id) === open}"><span class="sm-fw-name">${esc(b.title)}</span>${st.pct === null
                 ? `<span class="sm-fw-unset">${noTarget(b, st)}</span>`
-                : cell(st.pct, st.health, 'خلص') + cell(st.postPct || 0, st.postHealth, 'انشر')}</button>`).join('')}
+                : cell(st.pct, st.health, 'خلص') + cell(st.postPct || 0, st.postHealth, 'انشر')}</button>${String(b.id) === open || String(b.id) === leaving ? panelHtml(b, st) : ''}`).join('')}
         </div>
         <div class="sm-fw-key"><span class="is-good">ماشي</span><span class="is-warn">متأخر شوي</span><span class="is-risk">متأخر</span></div>`;
     }
 
+    // حلقة مقسومة على المطلوب: كل فيديو قطعة، واللي خلص منوّر
+    function ring(need, lit) {
+        const one = (from, len, cls, i) => `<circle class="${cls}" cx="50" cy="50" r="44" pathLength="360" stroke-dasharray="${len} ${360 - len}" stroke-dashoffset="${-from}" style="--i:${i}"/>`;
+        let s = '';
+        if (need > 0 && need <= 24) {
+            const step = 360 / need, gap = need > 1 ? Math.min(16, step * .42) : 0;
+            for (let i = 0; i < need; i++) s += one(i * step + gap / 2, step - gap, i < lit ? 'is-lit' : '', i);
+        } else s = one(0, 360, 'is-thin', 0) + (need ? one(0, 360 * Math.min(1, lit / need), 'is-lit', 0) : '');
+        return `<svg viewBox="0 0 100 100" aria-hidden="true">${s}</svg>`;
+    }
+    const SIGN = { '-1': '<path d="M6 12h12"/>', 1: '<path d="M6 12h12M12 6v12"/>' };
+    function tile(kind, field, label, n, need, min) {
+        const btn = d => `<button type="button" class="sm-fx-step" data-fx-step="${d}" data-fx-kind="${kind}" data-fx-field="${field}" aria-label="${d > 0 ? 'زود' : 'نقص'} ${label}"${d < 0 && (n || 0) <= min ? ' disabled' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${SIGN[d]}</svg></button>`;
+        const b = bump.startsWith(`${kind}|${field}|`) ? ` class="${bump.endsWith('-1') ? 'is-down' : 'is-up'}"` : '';
+        return `<div class="sm-fx-tile is-${field}" role="group" aria-label="${label}">${btn(-1)}<div class="sm-fx-dial">${ring(need, field === 'need' ? 0 : n || 0)}<b${b}>${n === null ? '؟' : n}</b></div>${btn(1)}<span>${label}</span></div>`;
+    }
+    function panelHtml(b, st) {
+        const known = Object.keys(b.monthlyContract || {}).length > 0;
+        const group = (kind, title) => {
+            const s = st[kind];
+            return `<div class="sm-fx-group"><h3>${title}</h3><div class="sm-fx-tiles">${tile(kind, 'need', 'المطلوب', known ? s.required : null, s.required, 0)}${tile(kind, 'done', 'خلص', s.done, s.required, s.posted || 0)}${tile(kind, 'out', 'انشر', s.posted || 0, s.required, 0)}</div></div>`;
+        };
+        const im = st.images, links = b.socialLinks || {};
+        const social = SM_TRACK_SOCIALS.filter(p => String(links[p.id] || '').trim()).map(p => `<button type="button" class="sm-fx-social" onclick="window.smOpenClientSocial(event, '${esc(b.id)}', '${p.id}')" aria-label="افتح ${p.name}">${p.svg}</button>`).join('');
+        const cls = String(b.id) === leaving ? ' is-out' : fresh ? ' is-in' : '';
+        return `<div class="sm-fx${cls}"${String(b.id) === leaving ? ' inert' : ''}><div class="sm-fx-clip"><div class="sm-fx-body">
+            <div class="sm-fx-groups">${group('videos', 'فيديوهات')}${im.required || im.done || im.posted ? group('images', 'صور') : ''}</div>
+            <div class="sm-fx-foot"><div>${social}</div><button type="button" class="sm-fx-more" data-fx-more>كل التفاصيل</button></div>
+        </div></div></div>`;
+    }
+
     window.smFollowHtml = function (list, pillsHtml, trackHtml) {
+        last = [list, pillsHtml, trackHtml];
+        hold();
         const b = client && list.find(x => String(x.id) === client);
         if (!b) client = null;
         document.documentElement.dataset.fw = b ? 'full' : 'short';
@@ -38,14 +72,77 @@
 
     document.addEventListener('click', e => {
         if (performance.now() < quietUntil) return; // الضغطة اللي تجي مع ترك العميل بعد السحب
-        const t = e.target.closest && e.target.closest('#smFollow :is([data-fw-client],[data-fw-home],[data-fw-manage])');
+        const t = e.target.closest && e.target.closest('#smFollow :is([data-fw-client],[data-fw-home],[data-fw-manage],[data-fx-step],[data-fx-more])');
         if (!t) return;
-        if (t.dataset.fwClient) { client = activeBoardId = t.dataset.fwClient; manage = false; }
+        if (t.dataset.fxStep) return stepBy(t.dataset.fxKind, t.dataset.fxField, +t.dataset.fxStep);
+        if (t.dataset.fwClient) return toggle(t.dataset.fwClient);
+        if ('fxMore' in t.dataset) client = open;
         else if ('fwHome' in t.dataset) client = null;
         else manage = !manage;
         render();
         if (!('fwManage' in t.dataset)) window._smScroll = [0, 0]; // شاشة ثانية = من أولها
     });
+
+    // لوحة العميل تنزل تحته، والمفتوحة قبلها تنطوي معها
+    let leaveTimer = 0;
+    function toggle(id) {
+        leaving = open;
+        open = open === id ? null : id;
+        if (open) activeBoardId = open;
+        fresh = true;
+        render();
+        fresh = false;
+        clearTimeout(leaveTimer);
+        leaveTimer = setTimeout(() => {
+            leaving = null;
+            document.querySelectorAll('.sm-fx.is-out').forEach(x => x.remove());
+            const p = open && document.querySelector('.sm-fx');
+            if (p) p.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        }, 430);
+    }
+    function repaint() {
+        const el = document.getElementById('smFollow');
+        if (el && last) el.outerHTML = window.smFollowHtml(last[0].map(x => boards.find(b => b.id === x.id) || x), last[1], last[2]);
+    }
+
+    // الزائد والناقص: الرقم يتغير على طول، وينكتب بعد آخر ضغطة، الخانة نفسها بس
+    const PATH = { need: 'monthlyContract', done: 'monthlyDone', out: 'monthlyPosted' };
+    let pend = {}, saveTimer = 0;
+    function hold() {
+        Object.values(pend).forEach(({ id, path, key, val }) => {
+            const b = boards.find(x => String(x.id) === id);
+            if (b) b[path] = Object.assign({}, b[path], { [key]: Object.assign({}, (b[path] || {})[key], val) });
+        });
+    }
+    function stepBy(kind, field, d) {
+        const b = boards.find(x => String(x.id) === open);
+        if (!b || !window.fullCloudDataLoaded) return;
+        const st = window.getClientMonthStats(b), s = st[kind], key = `${st.year}-${st.month}`;
+        const cur = { need: s.required, done: s.done, out: s.posted || 0 }[field];
+        const v = Math.max(field === 'done' ? s.posted || 0 : 0, Math.min(999, cur + d));
+        if (v === cur) return;
+        const slot = `${open}|${field}|${key}`, now = field === 'need' ? { videos: st.videos.required, images: st.images.required } : {};
+        pend[slot] = { id: open, path: PATH[field], key, val: Object.assign(now, (pend[slot] || {}).val, { [kind]: v }) };
+        bump = `${kind}|${field}|${d}`;
+        const focus = document.activeElement && document.activeElement.matches('.sm-fx-step:focus-visible');
+        repaint();
+        bump = '';
+        if (focus) { const f = document.querySelector(`[data-fx-kind="${kind}"][data-fx-field="${field}"][data-fx-step="${d}"]`); if (f) f.focus(); }
+        if (navigator.vibrate) navigator.vibrate(8);
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(flush, 700);
+    }
+    function flush() {
+        clearTimeout(saveTimer);
+        const up = {};
+        Object.values(pend).forEach(({ id, path, key, val }) => {
+            const k = cloudBoards.findIndex(b => b && String(b.id) === id);
+            if (k >= 0) Object.keys(val).forEach(f => { up[`${k}/${path}/${key}/${f}`] = val[f]; });
+        });
+        pend = {};
+        if (Object.keys(up).length) db.ref('ai_social_lists').update(up).catch(() => alert('الرقم ما انحفظ. تأكد من النت وجرب مرة ثانية.'));
+    }
+    addEventListener('pagehide', flush);
     // الجزء اللي ينزل ويطلع: في الجوال غير الكمبيوتر
     function scroller(el) {
         while (el && !(el.scrollHeight > el.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(el).overflowY))) el = el.parentElement;
@@ -57,6 +154,9 @@
     let drag = null, quietUntil = 0;
 
     function lift() {
+        open = leaving = null; // السحب والعملاء كلهم مطويين
+        drag.table.querySelectorAll('.sm-fx').forEach(x => x.remove());
+        drag.table.querySelectorAll('.is-open').forEach(x => x.classList.remove('is-open'));
         const r = drag.row.getBoundingClientRect();
         Object.assign(drag, { on: true, grab: drag.y - r.top, before: ids(drag.table), wrap: scroller(drag.table) });
         drag.row.classList.add('is-drag');
