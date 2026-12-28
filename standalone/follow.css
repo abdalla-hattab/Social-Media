@@ -114,6 +114,11 @@ button.sm-fw-line.is-open :is(.sm-fw-unset, .sm-fw-who small) { color: #B9A6FF; 
 .sm-fx-sinfo { display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0; }
 .sm-fx-out { font-size: 15px; line-height: 20px; font-weight: 500; color: #CFC8EE; white-space: nowrap; } .sm-fx-out i { font-style: normal; } .sm-fx-out b { font-size: 19px; font-weight: 700; color: #F4F1FF; } .sm-fx-out.is-full, .sm-fx-out.is-full b { color: #3ddc84; }
 .sm-fx-outs { display: flex; flex-direction: column; align-items: center; margin-top: 2px; } .sm-fx-outs small { font-size: 12.5px; line-height: 18px; color: #A79FD0; } .sm-fx-out.is-none { font-size: 13px; color: #8F88B5; } .sm-fx-outs .sm-fx-out { height: 20px; line-height: 20px; } .sm-fx-outs .sm-fx-out b { line-height: 1; }
+/* يبان إن المربع ينضغط (المشرف 2026-12-29: «سهم أو إشي يخلّي الشخص يعرف إنها ممكن تنضغط») */
+.sm-fx-go { display: inline-flex; align-items: center; gap: 3px; margin-top: 5px; padding: 0 9px 0 6px; height: 26px; border-radius: 13px; background: rgba(200, 190, 255, .16); color: #F4F1FF; font-size: 13px; font-weight: 600; white-space: nowrap; transition: background .18s; }
+.sm-fx-go svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; transition: transform .22s; }
+.sm-fx-score[aria-expanded="true"] .sm-fx-go { background: #7C4DFF; } .sm-fx-score[aria-expanded="true"] .sm-fx-go svg { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) { .sm-fx-go, .sm-fx-go svg { transition: none; } }
 .sm-fx-sname { display: flex; flex-direction: row; align-items: center; gap: 7px; font-size: 16px; font-weight: 600; white-space: nowrap; } .sm-fx-sname svg { width: 20px; height: 20px; }
 .sm-fx-left { position: relative; width: min(620px, 100%); margin: 14px auto 0; padding: 16px 22px; box-sizing: border-box; border-radius: 24px; background: rgba(200, 190, 255, .09); scroll-margin: 16px; }
 .sm-fx-left h4 { margin: 0 0 6px; font-size: 18px; font-weight: 700; color: #F4F1FF; }
