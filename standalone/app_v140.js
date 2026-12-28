@@ -5719,7 +5719,12 @@ window.generatePipelineHtml = function(board) {
                 "0": Date.now()
             }
         };
-        saveState();
+        // فتح عميل جديد يكتب مراحله هو بس، مو قائمة العملاء كلها
+        const listKey = window.isClientView || !window.fullCloudDataLoaded ? -1 : cloudBoards.findIndex(b => b && b.id === board.id);
+        if (listKey >= 0) {
+            const stages = board.pipeline;
+            setTimeout(() => db.ref('ai_social_lists').update({ [`${listKey}/pipeline`]: stages }).catch(err => console.error('Firebase Sync Error', err)), 0);
+        } else saveState();
     }
 
     const tDate = new Date();
