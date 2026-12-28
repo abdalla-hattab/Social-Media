@@ -14,6 +14,9 @@
     }
     const cell = (pct, health, label) => `<span class="sm-fw-pct is-${health}" aria-label="${label} ${pct}%"><i><u style="width:${Math.min(100, pct)}%"></u></i><b>${pct}%</b></span>`;
 
+    // كم يوم باقي من شهر العميل، تحت اسمه عشان يبان ليش اللون كذا
+    const left = n => n === null ? 'بدون تاريخ' : n === 1 ? 'باقي يوم' : n === 2 ? 'باقي يومين' : `باقي ${n} ${n <= 10 ? 'أيام' : 'يوم'}`;
+
     function homeHtml(list) {
         const rows = list.map(b => ({ b, st: window.getClientMonthStats(b) }));
         // ترتيب المشرف أول (followOrder، من السحب). اللي ما ترتب: الأقل نشر أول، واللي ما له عدد آخر شي
@@ -21,11 +24,11 @@
         rows.sort((x, y) => { const p = key(x), q = key(y), i = p.findIndex((v, n) => v !== q[n]); return i < 0 ? 0 : p[i] < q[i] ? -1 : 1; });
         return `<div class="sm-fw-table">
             <div class="sm-fw-line sm-fw-headrow" aria-hidden="true"><span></span><span>خلص</span><span>انشر</span></div>
-            ${rows.map(({ b, st }) => `<button type="button" class="sm-fw-line${String(b.id) === open ? ' is-open' : ''}" data-fw-client="${esc(b.id)}" aria-expanded="${String(b.id) === open}"><span class="sm-fw-name">${esc(b.title)}</span>${st.pct === null
+            ${rows.map(({ b, st }) => `<button type="button" class="sm-fw-line${String(b.id) === open ? ' is-open' : ''}" data-fw-client="${esc(b.id)}" aria-expanded="${String(b.id) === open}"><span class="sm-fw-who"><span class="sm-fw-name">${esc(b.title)}</span><small>${left(st.daysLeft)}</small></span>${st.pct === null
                 ? `<span class="sm-fw-unset">${noTarget(b, st)}</span>`
                 : cell(st.pct, st.health, 'خلص') + cell(st.postPct || 0, st.postHealth, 'انشر')}</button>${String(b.id) === open || String(b.id) === leaving ? panelHtml(b, st) : ''}`).join('')}
         </div>
-        <div class="sm-fw-key"><span class="is-good">ماشي</span><span class="is-warn">متأخر شوي</span><span class="is-risk">متأخر</span></div>`;
+        <div class="sm-fw-key"><span class="is-good">ماشي</span><span class="is-warn">متأخر شوي</span><span class="is-risk">متأخر</span>${rows.some(r => r.st.daysLeft === null) ? '<span class="is-unset">بدون تاريخ بداية</span>' : ''}</div>`;
     }
 
     // حلقة مقسومة على المطلوب: كل فيديو قطعة، واللي خلص منوّر
@@ -299,12 +302,10 @@
         const { row, table } = drag;
         const h = row.offsetHeight, first = table.querySelector('[data-fw-client]').offsetTop;
         const y = Math.max(first, Math.min(table.clientHeight - h, drag.y - drag.grab - table.getBoundingClientRect().top - table.clientTop));
-        for (;;) {
-            const up = row.previousElementSibling, down = row.nextElementSibling;
-            if (up && up.dataset.fwClient && y < up.offsetTop + up.offsetHeight / 2) pass(up, false);
-            else if (down && y + h > down.offsetTop + down.offsetHeight / 2) pass(down, true);
-            else break;
-        }
+        // اتجاه واحد في كل مرة: لو ارتفاع الصف فيه كسر، الرجوع بين صفين يدور بدون نهاية وتتجمد الصفحة
+        let el, went = false;
+        while ((el = row.previousElementSibling) && el.dataset.fwClient && y < el.offsetTop + el.offsetHeight / 2) { pass(el, false); went = true; }
+        while (!went && (el = row.nextElementSibling) && y + h > el.offsetTop + el.offsetHeight / 2) pass(el, true);
         row.style.transform = `translateY(${y - row.offsetTop}px)`;
     }
     function drop(keep) {

@@ -6,7 +6,7 @@ html[data-fw] .sm-app-wrapper > :not(:has(#smFollow)):not(.sm-ws-bar):not(#smWor
 .sm-fw-pct.is-good, .sm-fw-pct.is-done, .sm-fw-key .is-good { --c: #15913f; }
 .sm-fw-pct.is-warn, .sm-fw-key .is-warn { --c: #f28c0f; }
 .sm-fw-pct.is-risk, .sm-fw-key .is-risk { --c: #d8202f; }
-.sm-fw-pct.is-unset { --c: #94a3b8; }
+.sm-fw-pct.is-unset, .sm-fw-key .is-unset { --c: #94a3b8; }
 .sm-fw-table { position: relative; background: #fff; border: 1px solid #dfe3eb; border-radius: 20px; overflow: hidden; }
 .sm-fw-line { width: 100%; display: grid; grid-template-columns: 190px minmax(0, 1fr) minmax(0, 1fr); gap: 44px; align-items: center; padding: 4px 26px; min-height: 48px; border: 0; border-top: 1px solid #e6e9f0; background: #fff; color: inherit; text-align: right; cursor: pointer; }
 button.sm-fw-line:hover { background: #f5f6fb; }
@@ -14,7 +14,9 @@ button.sm-fw-line { -webkit-user-select: none; user-select: none; -webkit-touch-
 button.sm-fw-line.is-drag { position: relative; z-index: 2; background: #eef0ff; box-shadow: 0 0 0 2px #6c5cff inset, 0 8px 22px rgba(15, 23, 42, .22); }
 html.sm-fw-dragging, html.sm-fw-dragging * { cursor: grabbing !important; }
 .sm-fw-headrow { min-height: 44px; border-top: 0; background: #f0f2f7; font-size: 20px; font-weight: 700; cursor: default; }
-.sm-fw-name { font-size: 20px; font-weight: 700; }
+.sm-fw-who { display: flex; flex-direction: column; min-width: 0; }
+.sm-fw-name { font-size: 20px; font-weight: 700; line-height: 26px; }
+.sm-fw-who small { font-size: 15px; font-weight: 400; line-height: 20px; color: #526075; }
 .sm-fw-pct { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 14px; align-items: center; }
 .sm-fw-pct b { grid-column: 1; grid-row: 1; font-size: 24px; font-weight: 700; line-height: 1; }
 .sm-fw-pct i { grid-column: 2; height: 16px; border-radius: 99px; background: #e6e9f0; overflow: hidden; }
@@ -54,7 +56,7 @@ button.sm-fw-line.is-open i { background: rgba(244, 241, 255, .14); }
 button.sm-fw-line.is-open .is-risk { --c: #ff5c72; }
 button.sm-fw-line.is-open .is-risk b { color: #ff8b9a; }
 button.sm-fw-line.is-open .is-good, button.sm-fw-line.is-open .is-done { --c: #3ddc84; }
-button.sm-fw-line.is-open .sm-fw-unset { color: #B9A6FF; }
+button.sm-fw-line.is-open :is(.sm-fw-unset, .sm-fw-who small) { color: #B9A6FF; }
 .sm-fx { display: grid; grid-template-rows: 1fr; background: #06050D; color: #F4F1FF; }
 .sm-fx-clip { min-height: 0; overflow: hidden; }
 .sm-fx-body { position: relative; padding: 22px 26px 20px; background: radial-gradient(52% 130% at 74% 0%, rgba(124, 77, 255, .34), transparent 64%), radial-gradient(40% 120% at 18% 100%, rgba(43, 217, 240, .15), transparent 62%); }
@@ -142,7 +144,7 @@ button.sm-fw-line.is-open .sm-fw-unset { color: #B9A6FF; }
     .sm-fm-all { gap: 18px 14px; padding: 24px 10px; border-radius: 26px; }
     .sm-fm { width: 154px; } .sm-fm > div.is-out { inset: 13px; }
     .sm-fm h3 { font-size: 16.5px; margin: 0; } .sm-fm p { font-size: 14.5px; line-height: 1.35; } .sm-fm p b { font-size: 21px; }
-    .sm-fw-name { font-size: 15.5px; line-height: 1.3; }
+    .sm-fw-name { font-size: 15.5px; line-height: 19px; } .sm-fw-who small { font-size: 13px; line-height: 17px; }
     .sm-fw-pct { grid-template-columns: minmax(0, 1fr); gap: 5px; }
     .sm-fw-pct b { font-size: 19px; }
     .sm-fw-pct i { grid-column: 1; height: 8px; }
