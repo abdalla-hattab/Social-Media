@@ -3,7 +3,7 @@
 (function () {
     const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
     const MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
-    let client = null, manage = false, open = null, fresh = false, leaving = null, last = null, bump = '';
+    let client = null, manage = false, open = null, fresh = false, leaving = null, last = null, bump = '', view = 'videos', leaveView = 'videos', swap = false;
 
     function noTarget(b, st) {
         const c = b.monthlyContract || {}, here = st.year * 12 + st.month;
@@ -46,19 +46,23 @@
     }
     function panelHtml(b, st) {
         const known = Object.keys(b.monthlyContract || {}).length > 0;
-        const group = (kind, title) => {
+        const shown = String(b.id) === leaving ? leaveView : view;
+        // فيديوهات ولا صور: نفس المربعات الثلاث تتبدل، والرقم جنب الاسم هو المطلوب بالشهر (ولو ما فيه مطلوب، اللي خلص)
+        const tab = (kind, title) => `<button type="button" data-fx-view="${kind}" aria-pressed="${kind === shown}">${title}${st[kind].required || st[kind].done ? `<i>${st[kind].required || st[kind].done}</i>` : ''}</button>`;
+        const group = kind => {
             const s = st[kind];
-            return `<div class="sm-fx-group"><h3>${title}</h3><div class="sm-fx-tiles">${tile(kind, 'need', 'المطلوب', known ? s.required : null, s.required, 0)}${tile(kind, 'done', 'خلص', s.done, s.required, s.posted || 0)}${tile(kind, 'out', 'انشر', s.posted || 0, s.required, 0)}</div></div>`;
+            return `<div class="sm-fx-group"><div class="sm-fx-tiles">${tile(kind, 'need', 'المطلوب', known ? s.required : null, s.required, 0)}${tile(kind, 'done', 'خلص', s.done, s.required, s.posted || 0)}${tile(kind, 'out', 'انشر', s.posted || 0, s.required, 0)}</div></div>`;
         };
-        const im = st.images, links = b.socialLinks || {};
+        const links = b.socialLinks || {};
         // إنستغرام وتيك توك وسناب الناقص منها أحمر، وفيسبوك وإكس لبعدين فالناقص منها باهت
         const social = SM_TRACK_SOCIALS.filter(p => p.id !== 'linkedin' || String(links[p.id] || '').trim()).map(p => {
             const has = !!String(links[p.id] || '').trim(), later = p.id === 'facebook' || p.id === 'twitter', name = p.id === 'twitter' ? 'إكس' : p.name;
             return `<button type="button" class="sm-fx-social${has ? '' : later ? ' is-later' : ' is-missing'}" onclick="window.smOpenClientSocial(event, '${esc(b.id)}', '${p.id}')" aria-label="${has ? `افتح ${name}` : `${name} ناقص، أضف الرابط`}" title="${has ? name : `${name} ناقص`}">${p.svg}</button>`;
         }).join('');
-        const cls = String(b.id) === leaving ? ' is-out' : fresh ? ' is-in' : '';
+        const cls = String(b.id) === leaving ? ' is-out' : fresh ? ' is-in' : swap ? ' is-swap' : '';
         return `<div class="sm-fx${cls}"${String(b.id) === leaving ? ' inert' : ''}><div class="sm-fx-clip"><div class="sm-fx-body">
-            <div class="sm-fx-groups">${group('videos', 'فيديوهات')}${im.required || im.done || im.posted ? group('images', 'صور') : ''}</div>
+            <div class="sm-fx-view" role="group" aria-label="فيديوهات ولا صور">${tab('videos', 'فيديوهات')}${tab('images', 'صور')}</div>
+            <div class="sm-fx-groups">${group(shown)}</div>
             <div class="sm-fx-foot"><div>${social}</div><button type="button" class="sm-fx-more" data-fx-more>كل التفاصيل</button></div>
         </div></div></div>`;
     }
@@ -76,9 +80,10 @@
 
     document.addEventListener('click', e => {
         if (performance.now() < quietUntil) return; // الضغطة اللي تجي مع ترك العميل بعد السحب
-        const t = e.target.closest && e.target.closest('#smFollow :is([data-fw-client],[data-fw-home],[data-fw-manage],[data-fx-step],[data-fx-more])');
+        const t = e.target.closest && e.target.closest('#smFollow :is([data-fw-client],[data-fw-home],[data-fw-manage],[data-fx-step],[data-fx-view],[data-fx-more])');
         if (!t) return;
         if (t.dataset.fxStep) return stepBy(t.dataset.fxKind, t.dataset.fxField, +t.dataset.fxStep);
+        if (t.dataset.fxView) { if (t.dataset.fxView === view) return; view = t.dataset.fxView; swap = true; repaint(); swap = false; const f = document.querySelector(`.sm-fx:not([inert]) [data-fx-view="${view}"]`); if (f) f.focus({ preventScroll: true }); return; }
         if (t.dataset.fwClient) return toggle(t.dataset.fwClient);
         if ('fxMore' in t.dataset) client = open;
         else if ('fwHome' in t.dataset) client = null;
@@ -91,6 +96,8 @@
     let leaveTimer = 0;
     function toggle(id) {
         leaving = open;
+        leaveView = view;
+        view = 'videos';
         open = open === id ? null : id;
         if (open) activeBoardId = open;
         fresh = true;
