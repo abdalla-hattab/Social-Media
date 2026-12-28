@@ -197,3 +197,6 @@ button.sm-fw-line.is-open :is(.sm-fw-unset, .sm-fw-who small) { color: #B9A6FF; 
     .is-many .sm-fx-out { font-size: min(13px, 3.3vw); } .is-many .sm-fx-out b { font-size: 16px; } .is-many .sm-fx-out i { display: none; }
     .is-many .sm-fx-score { padding-inline: 2px; } .is-many .sm-fx-sname { flex-wrap: nowrap; gap: 3px; white-space: nowrap; font-size: min(12.5px, 3.2vw); } .is-many .sm-fx-sname svg { flex: none; width: 13px; height: 13px; }
 }
+/* شاشة أضيق من الجوالات العادية: الزر يصغر وما يلامس جاره */
+@media (max-width: 350px) { .is-many .sm-fx-go { gap: 1px; padding: 0 5px 0 3px; height: 23px; font-size: 11px; } .is-many .sm-fx-go svg { width: 12px; height: 12px; } .is-many .sm-fx-sname { font-size: 9.5px; gap: 2px; } .is-many .sm-fx-sname svg { width: 10px; height: 10px; } .is-many .sm-fx-out { font-size: 10.5px; } .is-many .sm-fx-ring { width: 48px; height: 48px; } }
+@media (max-width: 350px) { .sm-fx-scores:not(.is-many) .sm-fx-sname { flex-wrap: nowrap; gap: 3px; font-size: 11.5px; } .sm-fx-scores:not(.is-many) .sm-fx-sname svg { flex: none; width: 13px; height: 13px; } .sm-fx-scores:not(.is-many) .sm-fx-out { font-size: 12px; } .sm-fx-scores:not(.is-many) .sm-fx-out i { display: none; } }
