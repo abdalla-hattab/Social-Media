@@ -5996,35 +5996,22 @@ window.savePipelineStages = function(boardId) {
     renderSocialSchedulerApp(board);
 };
 
-// A client's month runs from its contract day to the same day next month (supervisor 2026-12-20: «الغدير
-// من يوم 17 ليوم 17… خلص الشهر ودخلنا على الشهر الثاني… ترجع تتصفر»). No contract date = the calendar month.
-// The month's numbers are saved under the month the period starts in (17 Dec – 16 Jan = "2026-11").
+// كل العملاء شهر واحد: من يوم 1 لآخر الشهر (المشرف 2026-12-28: «كل واحد السوشيال ميديا حقته تبدأ من 1 يناير إلى 30 يناير»،
+// بدل يوم العقد). اللي يبدأ عقده بعد يوم 20: أيامه الباقية تنضاف للشهر الجاي، وهو أول شهر له.
+// قبل ديسمبر 2026 كان الشهر من يوم العقد، فأرقام نوفمبر وقبله تبقى زي ما انحفظت، والعقود اللي بعد يوم 20 دخلت يناير من ديسمبر.
 window.smPeriodOf = function(board, ref) {
     const now = ref || new Date();
-    const parts = String((board && board.contractStartDate) || '').split('-');
-    const d = parseInt(parts[2], 10);
-    const dated = d >= 1 && d <= 31, day = dated ? d : 1;
-    const dayIn = (yy, mm) => Math.min(day, new Date(yy, mm + 1, 0).getDate());
+    const [cy, cm, cd] = String((board && board.contractStartDate) || '').split('-').map(Number);
     let y = now.getFullYear(), m = now.getMonth();
-    if (now.getDate() < dayIn(y, m)) { m--; if (m < 0) { m = 11; y--; } }
-    let ny = y, nm = m + 1;
-    if (nm > 11) { nm = 0; ny++; }
-    const start = new Date(y, m, dayIn(y, m));
-    const end = new Date(ny, nm, dayIn(ny, nm));
-    return { y, m, key: `${y}-${m}`, start, end, day, dated };
-};
-// "17 ديسمبر – 16 يناير" for a period that doesn't start on the 1st, else "ديسمبر 2026"
-window.smPeriodLabel = function(board, year, month) {
-    const names = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
-    const day = window.smPeriodOf(board).day;
-    if (day === 1) return `${names[month]} ${year}`;
-    const p = window.smPeriodOf(board, new Date(year, month, Math.min(day, new Date(year, month + 1, 0).getDate())));
-    const last = new Date(p.end.getFullYear(), p.end.getMonth(), p.end.getDate() - 1);
-    return `${p.start.getDate()} ${names[p.start.getMonth()]} – ${last.getDate()} ${names[last.getMonth()]}`;
+    const here = y * 12 + m, first = cy * 12 + cm - 1;
+    if (cd > 20 && now.getDate() >= cd && (here === first || here === 2026 * 12 + 11)) { m++; if (m > 11) { m = 0; y++; } }
+    // أول شهر للعميل: الأيام اللي قبل عقده ما تنحسب عليه
+    const start = new Date(y, m, y * 12 + m === first && cd <= 20 ? cd : 1);
+    return { y, m, key: `${y}-${m}`, start, end: new Date(y, m + 1, 1) };
 };
 
 // This month's posts split into videos (postType "video") and images (everything else), same split as
-// "تم تسوية", against the contract's required counts, for the client's current contract month
+// "تم تسوية", against the contract's required counts, for the current month
 // (or the exact month a sheet asks for with {year, month, exact: true})
 window.getClientMonthStats = function(board) {
     const now = new Date();
@@ -6064,14 +6051,15 @@ window.getClientMonthStats = function(board) {
     const pct = reqTotal ? Math.round((Math.min(videos.done, videos.required) + Math.min(images.done, images.required)) / reqTotal * 100) : null;
     // How much of the month has gone, to judge whether that % is on time
     const monthIndex = year * 12 + month, nowIndex = period.y * 12 + period.m;
-    const timePct = monthIndex < nowIndex ? 100 : (monthIndex > nowIndex ? 0 : Math.min(100, Math.round((now - period.start) / (period.end - period.start) * 100)));
+    const timePct = monthIndex < nowIndex ? 100 : (monthIndex > nowIndex ? 0 : Math.max(0, Math.min(100, Math.round((now - period.start) / (period.end - period.start) * 100))));
     let health = 'unset';
-    // بدون تاريخ بداية ما نعرف كم مر من شهره، فلونه رمادي بدل ما نفترض يوم 1 (المشرف 2026-12-28)
-    if (pct !== null) health = pct >= 100 ? 'done' : !period.dated ? 'unset' : (pct >= timePct - 15 ? 'good' : (pct >= timePct - 35 ? 'warn' : 'risk'));
-    const healthLabel = { done: 'خلص ✓', good: 'ماشي كويس', warn: 'متأخر شوي', risk: 'خطر', unset: pct === null ? 'المطلوب مش محدد' : 'بدون تاريخ بداية' }[health];
+    if (pct !== null) health = pct >= 100 ? 'done' : (pct >= timePct - 15 ? 'good' : (pct >= timePct - 35 ? 'warn' : 'risk'));
+    const healthLabel = { done: 'خلص ✓', good: 'ماشي كويس', warn: 'متأخر شوي', risk: 'خطر', unset: 'المطلوب مش محدد' }[health];
     // Posting (supervisor 2026-12-16): how much of what we owe this month already went out on the client's accounts.
     // What wasn't posted in earlier months joins this month's need, counted only from months whose posted number was recorded
-    const postedMonth = (board.monthlyPosted && board.monthlyPosted[`${year}-${month}`]) || null;
+    // أول الشهر قبل ما ينكتب رقمه: لو الشهر اللي قبله محسوب، فهذا صفر مو «ما انحسب»
+    const postedAll = board.monthlyPosted || {}, before = monthIndex - 1;
+    const postedMonth = postedAll[`${year}-${month}`] || (monthIndex === nowIndex && postedAll[`${Math.floor(before / 12)}-${before % 12}`] ? {} : null);
     const lateBefore = kind => {
         const chain = [];
         let y = year, m = month;
@@ -6104,12 +6092,11 @@ window.getClientMonthStats = function(board) {
     const postPct = postedMonth && postNeed ? share(0) : null;
     const postFair = postedMonth && postNeed ? share(1) : null;
     let postHealth = 'unset';
-    if (postPct !== null) postHealth = postPct >= 100 ? 'done' : !period.dated ? 'unset' : (postFair >= timePct - 15 ? 'good' : (postFair >= timePct - 35 ? 'warn' : 'risk'));
-    const postLabel = { done: 'انشر كله ✓', good: 'النشر ماشي', warn: 'النشر متأخر شوي', risk: 'النشر متأخر', unset: postPct !== null ? 'بدون تاريخ بداية' : postedMonth ? 'المطلوب مش محدد' : 'النشر لسه ما انحسب' }[postHealth];
+    if (postPct !== null) postHealth = postPct >= 100 ? 'done' : (postFair >= timePct - 15 ? 'good' : (postFair >= timePct - 35 ? 'warn' : 'risk'));
+    const postLabel = { done: 'انشر كله ✓', good: 'النشر ماشي', warn: 'النشر متأخر شوي', risk: 'النشر متأخر', unset: postedMonth ? 'المطلوب مش محدد' : 'النشر لسه ما انحسب' }[postHealth];
     const waiting = videos.waiting + images.waiting;
     const prevMonthName = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'][(month + 11) % 12];
-    const daysLeft = period.dated ? Math.ceil((period.end - now) / 864e5) : null;
-    return { videos, images, total, state, year, month, daysLeft, pct, timePct, health, healthLabel, postPct, postHealth, postLabel, waiting, prevMonthName };
+    return { videos, images, total, state, year, month, pct, timePct, health, healthLabel, postPct, postHealth, postLabel, waiting, prevMonthName };
 };
 
 // Saves the client pill order shown in #socialClientTabs as the boards array order (agency boards stay first)

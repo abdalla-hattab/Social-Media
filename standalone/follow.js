@@ -14,21 +14,23 @@
     }
     const cell = (pct, health, label) => `<span class="sm-fw-pct is-${health}" aria-label="${label} ${pct}%"><i><u style="width:${Math.min(100, pct)}%"></u></i><b>${pct}%</b></span>`;
 
-    // كم يوم باقي من شهر العميل، تحت اسمه عشان يبان ليش اللون كذا
-    const left = n => n === null ? 'بدون تاريخ' : n === 1 ? 'باقي يوم' : n === 2 ? 'باقي يومين' : `باقي ${n} ${n <= 10 ? 'أيام' : 'يوم'}`;
+    // عد واحد فوق للكل: كم يوم باقي من الشهر
+    const left = n => n === 1 ? 'باقي يوم' : n === 2 ? 'باقي يومين' : `باقي ${n} ${n <= 10 ? 'أيام' : 'يوم'}`;
 
     function homeHtml(list) {
         const rows = list.map(b => ({ b, st: window.getClientMonthStats(b) }));
         // ترتيب المشرف أول (followOrder، من السحب). اللي ما ترتب: الأقل نشر أول، واللي ما له عدد آخر شي
         const key = r => [r.b.followOrder || Infinity, r.st.pct === null ? 1 : 0, r.st.postPct || 0, r.st.pct || 0];
         rows.sort((x, y) => { const p = key(x), q = key(y), i = p.findIndex((v, n) => v !== q[n]); return i < 0 ? 0 : p[i] < q[i] ? -1 : 1; });
+        const now = new Date(), here = now.getMonth(), days = new Date(now.getFullYear(), here + 1, 0).getDate() - now.getDate() + 1;
         return `<div class="sm-fw-table">
+            <div class="sm-fw-month"><b>${MONTHS[here]}</b>: ${left(days)}</div>
             <div class="sm-fw-line sm-fw-headrow" aria-hidden="true"><span></span><span>خلص</span><span>انشر</span></div>
-            ${rows.map(({ b, st }) => `<button type="button" class="sm-fw-line${String(b.id) === open ? ' is-open' : ''}" data-fw-client="${esc(b.id)}" aria-expanded="${String(b.id) === open}"><span class="sm-fw-who"><span class="sm-fw-name">${esc(b.title)}</span><small>${left(st.daysLeft)}</small></span>${st.pct === null
+            ${rows.map(({ b, st }) => `<button type="button" class="sm-fw-line${String(b.id) === open ? ' is-open' : ''}" data-fw-client="${esc(b.id)}" aria-expanded="${String(b.id) === open}"><span class="sm-fw-who"><span class="sm-fw-name">${esc(b.title)}</span>${st.month === here ? '' : `<small>محسوب لشهر ${MONTHS[st.month]}</small>`}</span>${st.pct === null
                 ? `<span class="sm-fw-unset">${noTarget(b, st)}</span>`
                 : cell(st.pct, st.health, 'خلص') + cell(st.postPct || 0, st.postHealth, 'انشر')}</button>${String(b.id) === open || String(b.id) === leaving ? panelHtml(b, st) : ''}`).join('')}
         </div>
-        <div class="sm-fw-key"><span class="is-good">ماشي</span><span class="is-warn">متأخر شوي</span><span class="is-risk">متأخر</span>${rows.some(r => r.st.daysLeft === null) ? '<span class="is-unset">بدون تاريخ بداية</span>' : ''}</div>`;
+        <div class="sm-fw-key"><span class="is-good">ماشي</span><span class="is-warn">متأخر شوي</span><span class="is-risk">متأخر</span></div>`;
     }
 
     // حلقة مقسومة على المطلوب: كل فيديو قطعة، واللي خلص منوّر
@@ -75,7 +77,7 @@
         const at = (y, m) => y * 12 + m, now = window.smPeriodOf(b), last = at(now.y, now.m);
         const saved = (y, m) => ['monthlyDone', 'monthlyPosted'].some(f => b[f] && b[f][`${y}-${m}`]);
         const s = String(b.contractStartDate || '').split('-').map(Number);
-        const from = s[0] > 2000 ? at(s[0], s[1] - 1) : Math.min(last, ...[...Object.keys(b.monthlyDone || {}), ...Object.keys(b.monthlyPosted || {})].map(k => at(...k.split('-').map(Number))));
+        const from = s[0] > 2000 ? at(s[0], s[1] - 1) + (s[2] > 20 ? 1 : 0) : Math.min(last, ...[...Object.keys(b.monthlyDone || {}), ...Object.keys(b.monthlyPosted || {})].map(k => at(...k.split('-').map(Number))));
         const view = window.activeSocialMonthView;
         let html = '';
         for (let i = last; i >= from; i--) {
@@ -96,7 +98,7 @@
         const st = window.getClientMonthStats(b);
         const wait = [count(st.videos.waiting, 'فيديو واحد', 'فيديوهين', 'فيديوهات', 'فيديو'), count(st.images.waiting, 'صورة وحدة', 'صورتين', 'صور', 'صورة')].filter(Boolean).join(' و');
         return `<div class="sm-fw-more"><button type="button" class="sm-fw-btn" data-fw-home>→ كل العملاء</button>
-            <div><h2>${esc(b.title)}</h2><p>شغل ${window.smPeriodLabel(b, st.year, st.month)}</p></div>
+            <div><h2>${esc(b.title)}</h2><p>شغل ${MONTHS[st.month]} ${st.year}</p></div>
             ${wait ? `<strong>⏳ ينتظر موافقة العميل: ${wait}</strong>` : ''}</div>${monthsHtml(b)}`;
     }
 

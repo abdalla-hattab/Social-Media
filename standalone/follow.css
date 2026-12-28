@@ -6,7 +6,8 @@ html[data-fw] .sm-app-wrapper > :not(:has(#smFollow)):not(.sm-ws-bar):not(#smWor
 .sm-fw-pct.is-good, .sm-fw-pct.is-done, .sm-fw-key .is-good { --c: #15913f; }
 .sm-fw-pct.is-warn, .sm-fw-key .is-warn { --c: #f28c0f; }
 .sm-fw-pct.is-risk, .sm-fw-key .is-risk { --c: #d8202f; }
-.sm-fw-pct.is-unset, .sm-fw-key .is-unset { --c: #94a3b8; }
+.sm-fw-pct.is-unset { --c: #94a3b8; }
+.sm-fw-month { padding: 9px 26px; background: #06050D; color: #F4F1FF; text-align: center; font-size: 20px; line-height: 28px; }
 .sm-fw-table { position: relative; background: #fff; border: 1px solid #dfe3eb; border-radius: 20px; overflow: hidden; }
 .sm-fw-line { width: 100%; display: grid; grid-template-columns: 190px minmax(0, 1fr) minmax(0, 1fr); gap: 44px; align-items: center; padding: 4px 26px; min-height: 48px; border: 0; border-top: 1px solid #e6e9f0; background: #fff; color: inherit; text-align: right; cursor: pointer; }
 button.sm-fw-line:hover { background: #f5f6fb; }
@@ -144,6 +145,7 @@ button.sm-fw-line.is-open :is(.sm-fw-unset, .sm-fw-who small) { color: #B9A6FF; 
     .sm-fm-all { gap: 18px 14px; padding: 24px 10px; border-radius: 26px; }
     .sm-fm { width: 154px; } .sm-fm > div.is-out { inset: 13px; }
     .sm-fm h3 { font-size: 16.5px; margin: 0; } .sm-fm p { font-size: 14.5px; line-height: 1.35; } .sm-fm p b { font-size: 21px; }
+    .sm-fw-month { padding: 7px 12px; font-size: 17px; line-height: 24px; }
     .sm-fw-name { font-size: 15.5px; line-height: 19px; } .sm-fw-who small { font-size: 13px; line-height: 17px; }
     .sm-fw-pct { grid-template-columns: minmax(0, 1fr); gap: 5px; }
     .sm-fw-pct b { font-size: 19px; }
