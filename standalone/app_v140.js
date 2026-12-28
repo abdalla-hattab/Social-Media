@@ -6269,6 +6269,10 @@ window.getClientMonthStats = function(board) {
     const okMonth = (board.monthlyApproved && board.monthlyApproved[`${year}-${month}`]) || {};
     videos.approved = pick(okMonth.videos, null);
     images.approved = pick(okMonth.images, null);
+    // What went out was surely made, so «انشر» never shows above «خلص» (supervisor 2026-12-28)
+    const outMonth = (!window.isClientView && board.monthlyPosted && board.monthlyPosted[`${year}-${month}`]) || {};
+    videos.done = Math.max(videos.done, pick(outMonth.videos, 0));
+    images.done = Math.max(images.done, pick(outMonth.images, 0));
     const total = videos.done + images.done;
     const hasRequirement = videos.required > 0 || images.required > 0;
     const allMet = videos.done >= videos.required && images.done >= images.required;
@@ -6310,7 +6314,7 @@ window.getClientMonthStats = function(board) {
         s.late = lateBefore(kind);
         s.postNeed = s.required + s.late;
         // Made but the client hasn't approved it yet: not a posting delay
-        s.waiting = (s.approved === null || s.approved === undefined) ? 0 : Math.max(0, s.done - s.approved);
+        s.waiting = (s.approved === null || s.approved === undefined) ? 0 : Math.max(0, s.done - Math.max(s.approved, s.posted || 0));
     });
     const postNeed = videos.postNeed + images.postNeed;
     const share = add => Math.round((Math.min(videos.posted + add * videos.waiting, videos.postNeed) + Math.min(images.posted + add * images.waiting, images.postNeed)) / postNeed * 100);
@@ -7402,15 +7406,19 @@ function renderSocialSchedulerApp(activeBoard) {
                 </div>
             </div>
 
-            <!-- Client Tabs below the title -->
-            <div style="width: 100%; display: flex; flex-wrap: wrap;">
+            <!-- الشاشة الأساس (follow.js): كل عميل بنسبتين، والأزرار القديمة تحت «إضافة عميل» -->
+            ${(() => {
+                const smPillsHtml = `<div style="width: 100%; display: flex; flex-wrap: wrap;">
                 ${clientTabsHtml}
             </div>
             ${window.isClientView ? '' : `<div class="sm-health-key" aria-label="معنى الألوان">
                 <span><i class="is-good"></i>ماشي كويس</span><span><i class="is-warn"></i>متأخر شوي</span><span><i class="is-risk"></i>خطر</span><span><i class="is-done"></i>خلص</span><span><i class="is-unset"></i>المطلوب مش محدد</span>
                 <span class="sm-health-sides">يمين الاسم «انعمل» = كم سوّينا من المطلوب في العقد (الفيديوهات والصور مع بعض) · يسار الاسم «انشر» = كم نزل منه على حسابات العميل · الشهر يبدأ من يوم عقد كل عميل</span>
-            </div>`}
-            ${window.isClientView ? '' : window.smTrackCardHtml(activeBoard)}
+            </div>`}`;
+                if (window.isClientView || !window.smFollowHtml) return smPillsHtml;
+                return window.smFollowHtml(boards.filter(b => b.type === 'social_scheduler').slice(2).filter(b => !b.isArchived && !b.isInactive), smPillsHtml, window.smTrackCardHtml(activeBoard));
+            })()}
+            ${window.isClientView || window.smFollowHtml ? '' : window.smTrackCardHtml(activeBoard)}
         </div>
     `;
     // The team only uses the tracking view now (supervisor 2026-12-13: hide calendar and the 4 tabs);
