@@ -34,10 +34,10 @@
         const now = new Date(), here = now.getMonth(), days = new Date(now.getFullYear(), here + 1, 0).getDate() - now.getDate() + 1;
         return `<div class="sm-fw-table">
             <div class="sm-fw-month"><b>${MONTHS[here]}</b>: ${left(days)}</div>
-            <div class="sm-fw-line sm-fw-headrow" aria-hidden="true"><span></span><span>خلص</span><span>انشر</span></div>
+            <div class="sm-fw-line sm-fw-headrow" aria-hidden="true"><span></span><span>خلص</span><span>تم النشر</span></div>
             ${rows.map(({ b, st }) => `<button type="button" class="sm-fw-line${String(b.id) === open ? ' is-open' : ''}" data-fw-client="${esc(b.id)}" aria-expanded="${String(b.id) === open}"><span class="sm-fw-who"><span class="sm-fw-name">${esc(b.title)}</span>${note(st)}</span>${st.pct === null
                 ? `<span class="sm-fw-unset">${noTarget(b, st)}</span>`
-                : cell(st.pct, st.health, 'خلص') + cell(st.postPct || 0, st.postHealth, 'انشر')}</button>${String(b.id) === open || String(b.id) === leaving ? panelHtml(b, String(b.id) === leaving && leaveStay !== null ? window.getClientMonthStats(b, leaveStay) : st) : ''}`).join('')}
+                : cell(st.pct, st.health, 'خلص') + cell(st.postPct || 0, st.postHealth, 'تم النشر')}</button>${String(b.id) === open || String(b.id) === leaving ? panelHtml(b, String(b.id) === leaving && leaveStay !== null ? window.getClientMonthStats(b, leaveStay) : st) : ''}`).join('')}
         </div>
         <div class="sm-fw-key"><span class="is-good">ماشي</span><span class="is-warn">متأخر شوي</span><span class="is-risk">متأخر</span></div>`;
     }
@@ -66,10 +66,11 @@
     const linked = (b, id) => !!String((b.socialLinks || {})[id] || '').trim();
     const PARTS = { highlights: ['الهايلايت', 15], banner: ['صورة الغلاف', 15], bio: ['البايو', 10], link: ['الرابط وطريقة الطلب', 10], name: ['الاسم واليوزر', 10], photo: ['صورة الحساب', 10], covers: ['أغلفة الفيديوهات', 5] };
     // كم فيديو انشر على المنصة نفسها لهالشهر. شغل الشهر الجديد يكمل الشهر المفتوح، واللي راح منه لشهر قبله ما ينحسب مرتين
-    function outOn(b, st, id) {
+    function outOn(b, st, id, kind = 'videos') {
         const on = st.year * 12 + st.month, months = window.smMonthsOf(b), last = Math.max(on, months.current);
         let out = 0;
-        for (let i = on; i <= last; i++) out += (+((b.platformPosted || {})[`${Math.floor(i / 12)}-${i % 12}`] || {})[id] || 0) - (months.raw(i).videos.posted || 0) + (months.at(i).videos.posted || 0);
+        const all = b[kind === 'images' ? 'platformImages' : 'platformPosted'] || {};
+        for (let i = on; i <= last; i++) out += (+(all[`${Math.floor(i / 12)}-${i % 12}`] || {})[id] || 0) - (months.raw(i)[kind].posted || 0) + (months.at(i)[kind].posted || 0);
         return Math.max(0, out);
     }
     function scoreOf(b, st, id) {
@@ -78,7 +79,7 @@
         const rows = [], need = st.videos.required;
         if (need) {
             const out = outOn(b, st, id);
-            rows.push([40, Math.round(Math.min(1, out / need) * 40), `الفيديوهات: انشر ${out} من ${need}`]);
+            rows.push([40, Math.round(Math.min(1, out / need) * 40), `الفيديوهات: تم نشر ${out} من ${need}`]);
         }
         // سناب ما فيه أغلفة فيديوهات، وفيسبوك وإكس فيهم صورة غلاف فوق بدل الهايلايت
         const page = id === 'facebook' || id === 'twitter';
@@ -100,11 +101,14 @@
         });
         return { n, at: s.at, left };
     }
+    // صور المنتجات تنزل على إنستغرام وفيسبوك بس (المشرف 2026-12-19)، وتيك توك وسناب فيديو
+    const PICS = ['instagram', 'facebook'];
+    const hasPics = st => !!(st.images.required || st.images.done || st.images.posted);
     function scoresHtml(b, st, on) {
         const site = id => SM_TRACK_SOCIALS.find(x => x.id === id);
         const card = id => {
-            const { n } = scoreOf(b, st, id), name = siteName(id), need = st.videos.required, out = outOn(b, st, id), tone = n === null ? 'none' : n >= 85 ? 'good' : n >= 60 ? 'warn' : 'risk';
-            return `<button type="button" class="sm-fx-score is-${tone}" data-fx-score="${id}" aria-expanded="${on === id}" oncontextmenu="event.preventDefault(); window.smEditSocialLink('${esc(b.id)}', '${id}')" aria-label="${name}: ${n === null ? 'ما تقيّم لسه' : `${n} من 100`}، انشر ${out}${need ? ` من ${need}` : ''}"><span class="sm-fx-ring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44"/>${n ? `<circle class="is-lit" cx="50" cy="50" r="44" pathLength="100" stroke-dasharray="${n} 100"/>` : ''}</svg><b>${n === null ? '؟' : `${n}%`}</b></span><span class="sm-fx-sinfo"><span class="sm-fx-sname">${site(id).svg}<span>${name}</span></span><span class="sm-fx-out${need && out >= need ? ' is-full' : ''}">انشر <b>${out}</b>${need ? `<i> من ${need}</i>` : ''}</span></span></button>`;
+            const { n } = scoreOf(b, st, id), name = siteName(id), need = st.videos.required, out = outOn(b, st, id), pics = !hasPics(st) ? '' : PICS.includes(id) ? [outOn(b, st, id, 'images'), st.images.required] : [], tone = n === null ? 'none' : n >= 85 ? 'good' : n >= 60 ? 'warn' : 'risk';
+            return `<button type="button" class="sm-fx-score is-${tone}" data-fx-score="${id}" aria-expanded="${on === id}" oncontextmenu="event.preventDefault(); window.smEditSocialLink('${esc(b.id)}', '${id}')" aria-label="${name}: ${n === null ? 'ما تقيّم لسه' : `${n} من 100`}، تم نشر ${out}${need ? ` من ${need}` : ''} فيديو${pics && pics.length ? ` و${pics[0]} صور` : ''}"><span class="sm-fx-ring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44"/>${n ? `<circle class="is-lit" cx="50" cy="50" r="44" pathLength="100" stroke-dasharray="${n} 100"/>` : ''}</svg><b>${n === null ? '؟' : `${n}%`}</b></span><span class="sm-fx-sinfo"><span class="sm-fx-sname">${site(id).svg}<span>${name}</span></span><span class="sm-fx-outs"><small>تم نشر</small><span class="sm-fx-out${need && out >= need ? ' is-full' : ''}"><b>${out}</b><i>${need ? ` من ${need}` : ''}</i> فيديو</span>${!pics ? '' : pics.length ? `<span class="sm-fx-out${pics[1] && pics[0] >= pics[1] ? ' is-full' : ''}"><b>${pics[0]}</b><i>${pics[1] ? ` من ${pics[1]}` : ''}</i> ${pics[1] > 10 ? 'صورة' : 'صور'}</span>` : '<span class="sm-fx-out is-none">بدون صور</span>'}</span></span></button>`;
         };
         let left = '';
         if (on) {
@@ -125,7 +129,7 @@
         const group = kind => {
             // شهر فات واكتمل: الزيادة تنحسب للشهر اللي بعده، فزر الزائد يوقف
             const s = st[kind], past = st.year * 12 + st.month < window.smMonthsOf(b).current;
-            return `<div class="sm-fx-group is-${kind}" role="group" aria-label="${KIND[kind][0]}"><h3>${KIND[kind][1]}${KIND[kind][0]}</h3><div class="sm-fx-tiles">${tile(kind, 'need', 'المطلوب', known ? s.required : null, s.required, 0)}${tile(kind, 'done', 'خلص', s.done, s.required, s.posted || 0, past)}${tile(kind, 'out', 'انشر', s.posted || 0, s.required, 0, past)}</div></div>`;
+            return `<div class="sm-fx-group is-${kind}" role="group" aria-label="${KIND[kind][0]}"><h3>${KIND[kind][1]}${KIND[kind][0]}</h3><div class="sm-fx-tiles">${tile(kind, 'need', 'المطلوب', known ? s.required : null, s.required, 0)}${tile(kind, 'done', 'خلص', s.done, s.required, s.posted || 0, past)}${tile(kind, 'out', 'تم النشر', s.posted || 0, s.required, 0, past)}</div></div>`;
         };
         // تحت المربعات: اللي مو متوصل بس. الأساسية الناقصة أحمر، وفيسبوك وإكس باهتين
         const social = SM_TRACK_SOCIALS.filter(p => p.id === 'linkedin' ? linked(b, p.id) : !linked(b, p.id)).map(p => {
@@ -154,7 +158,7 @@
             const { videos: v, images: p } = window.getClientMonthStats(b, i), out = v.posted || 0;
             if (i > on && !(v.done + p.done)) continue; // ما انفتح لسه وما فيه شغل
             html += known
-                ? `<div class="sm-fm${i === on ? ' is-now' : ''}" role="group" aria-label="${name}: خلص ${v.done} وانشر ${out}"><div class="is-done">${ring(v.required, v.done)}</div><div class="is-out">${ring(v.required, out)}</div><h3>${name}</h3><p class="is-done"><b>${v.done}</b> خلص</p><p class="is-out"><b>${out}</b> انشر</p></div>`
+                ? `<div class="sm-fm${i === on ? ' is-now' : ''}" role="group" aria-label="${name}: خلص ${v.done} وتم نشر ${out}"><div class="is-done">${ring(v.required, v.done)}</div><div class="is-out">${ring(v.required, out)}</div><h3>${name}</h3><p class="is-done"><b>${v.done}</b> خلص</p><p class="is-out"><b>${out}</b> تم النشر</p></div>`
                 : `<div class="sm-fm is-none" role="group" aria-label="${name}: ما انحسب"><div class="is-done">${ring(0, 0)}</div><h3>${name}</h3><p><b>؟</b></p><p>ما انحسب</p></div>`;
         }
         return `<div class="sm-fm-all">${html}</div>`;

@@ -113,6 +113,7 @@ button.sm-fw-line.is-open :is(.sm-fw-unset, .sm-fw-who small) { color: #B9A6FF; 
 .sm-fx-ring b { position: relative; font-size: 21px; font-weight: 700; direction: ltr; font-variant-numeric: tabular-nums; }
 .sm-fx-sinfo { display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0; }
 .sm-fx-out { font-size: 15px; line-height: 20px; font-weight: 500; color: #CFC8EE; white-space: nowrap; } .sm-fx-out i { font-style: normal; } .sm-fx-out b { font-size: 19px; font-weight: 700; color: #F4F1FF; } .sm-fx-out.is-full, .sm-fx-out.is-full b { color: #3ddc84; }
+.sm-fx-outs { display: flex; flex-direction: column; align-items: center; margin-top: 2px; } .sm-fx-outs small { font-size: 12.5px; line-height: 18px; color: #A79FD0; } .sm-fx-out.is-none { font-size: 13px; color: #8F88B5; } .sm-fx-outs .sm-fx-out { height: 20px; line-height: 20px; } .sm-fx-outs .sm-fx-out b { line-height: 1; }
 .sm-fx-sname { display: flex; flex-direction: row; align-items: center; gap: 7px; font-size: 16px; font-weight: 600; white-space: nowrap; } .sm-fx-sname svg { width: 20px; height: 20px; }
 .sm-fx-left { position: relative; width: min(620px, 100%); margin: 14px auto 0; padding: 16px 22px; box-sizing: border-box; border-radius: 24px; background: rgba(200, 190, 255, .09); scroll-margin: 16px; }
 .sm-fx-left h4 { margin: 0 0 6px; font-size: 18px; font-weight: 700; color: #F4F1FF; }

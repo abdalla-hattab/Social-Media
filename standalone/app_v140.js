@@ -6864,8 +6864,8 @@ function renderSocialSchedulerApp(activeBoard) {
                 const hsTitle = hs.pct === null ? 'المطلوب مش محدد لهالشهر' : `${hs.healthLabel}: انعمل ${hs.pct}% من المطلوب في العقد (فيديوهات وصور مع بعض)، ومرّ ${hs.timePct}% من شهر العميل`;
                 let emojiOrLabelHtml = `<span class="sm-client-health is-${hs.health}" title="${hsTitle}"><small class="sm-health-cap">انعمل</small>${hs.pct === null ? '—' : hs.pct + '%'}</span>`;
                 // Left of the name: % of this month's need already posted (supervisor 2026-12-16)
-                const postTitle = hs.postPct === null ? 'النشر لسه ما انحسب لهالشهر' : `${hs.postLabel}: انشر ${hs.postPct}% من المطلوب نشره${hs.waiting ? `، و${hs.waiting} ينتظر موافقة العميل` : ''}`;
-                const postPillHtml = (b.isInactive || window.isClientView) ? '' : `<span class="sm-client-health sm-client-post is-${hs.postHealth}" title="${postTitle}"><small class="sm-health-cap">انشر</small>${hs.postPct === null ? '—' : hs.postPct + '%'}</span>`;
+                const postTitle = hs.postPct === null ? 'النشر لسه ما انحسب لهالشهر' : `${hs.postLabel}: تم نشر ${hs.postPct}% من المطلوب نشره${hs.waiting ? `، و${hs.waiting} ينتظر موافقة العميل` : ''}`;
+                const postPillHtml = (b.isInactive || window.isClientView) ? '' : `<span class="sm-client-health sm-client-post is-${hs.postHealth}" title="${postTitle}"><small class="sm-health-cap">تم النشر</small>${hs.postPct === null ? '—' : hs.postPct + '%'}</span>`;
                 if (b.isInactive) {
                     emojiOrLabelHtml = `<span style="font-size: 11px; font-weight: 700; color: #64748b; background: #f1f5f9; padding: 2px 6px; border-radius: 12px; margin-right: 2px;">غير نشط</span>`;
                 }
@@ -7171,7 +7171,7 @@ function renderSocialSchedulerApp(activeBoard) {
             </div>
             ${window.isClientView ? '' : `<div class="sm-health-key" aria-label="معنى الألوان">
                 <span><i class="is-good"></i>ماشي كويس</span><span><i class="is-warn"></i>متأخر شوي</span><span><i class="is-risk"></i>خطر</span><span><i class="is-done"></i>خلص</span><span><i class="is-unset"></i>المطلوب مش محدد</span>
-                <span class="sm-health-sides">يمين الاسم «انعمل» = كم سوّينا من المطلوب في العقد (الفيديوهات والصور مع بعض) · يسار الاسم «انشر» = كم نزل منه على حسابات العميل · الشهر يبدأ من يوم عقد كل عميل</span>
+                <span class="sm-health-sides">يمين الاسم «انعمل» = كم سوّينا من المطلوب في العقد (الفيديوهات والصور مع بعض) · يسار الاسم «تم النشر» = كم نزل منه على حسابات العميل · الشهر يبدأ من يوم عقد كل عميل</span>
             </div>`}`;
                 if (window.isClientView || !window.smFollowHtml) return smPillsHtml;
                 return window.smFollowHtml(boards.filter(b => b.type === 'social_scheduler').slice(2).filter(b => !b.isArchived && !b.isInactive), smPillsHtml);
