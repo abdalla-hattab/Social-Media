@@ -67,14 +67,34 @@
         </div></div></div>`;
     }
 
-    // «تفاصيل أكثر»: الاسم واللي مو موجود في اللوحة بس، وتحته خطوات العقد وأشهره
+    // شهور العميل دوائر، من بداية عقده لين الحين والجديد أول: كم خلص وكم انشر. شهر ما انحسب يطلع «؟»
+    function monthsHtml(b) {
+        const at = (y, m) => y * 12 + m, now = window.smPeriodOf(b), last = at(now.y, now.m);
+        const saved = (y, m) => ['monthlyDone', 'monthlyPosted'].some(f => b[f] && b[f][`${y}-${m}`]);
+        const s = String(b.contractStartDate || '').split('-').map(Number);
+        const from = s[0] > 2000 ? at(s[0], s[1] - 1) : Math.min(last, ...[...Object.keys(b.monthlyDone || {}), ...Object.keys(b.monthlyPosted || {})].map(k => at(...k.split('-').map(Number))));
+        const view = window.activeSocialMonthView;
+        let html = '';
+        for (let i = last; i >= from; i--) {
+            const y = Math.floor(i / 12), m = i % 12, known = i === last || saved(y, m), name = MONTHS[m] + (y === now.y ? '' : ` ${y}`);
+            window.activeSocialMonthView = { year: y, month: m, exact: true };
+            const v = window.getClientMonthStats(b).videos, out = v.posted || 0;
+            html += known
+                ? `<div class="sm-fm${i === last ? ' is-now' : ''}" role="group" aria-label="${name}: خلص ${v.done} وانشر ${out}"><div class="is-done">${ring(v.required, v.done)}</div><div class="is-out">${ring(v.required, out)}</div><h3>${name}</h3><p class="is-done"><b>${v.done}</b> خلص</p><p class="is-out"><b>${out}</b> انشر</p></div>`
+                : `<div class="sm-fm is-none" role="group" aria-label="${name}: ما انحسب"><div class="is-done">${ring(0, 0)}</div><h3>${name}</h3><p><b>؟</b></p><p>ما انحسب</p></div>`;
+        }
+        window.activeSocialMonthView = view;
+        return `<div class="sm-fm-all">${html}</div>`;
+    }
+
+    // «تفاصيل أكثر»: الاسم واللي مو موجود في اللوحة بس، وتحته الشهور
     const count = (n, one, two, few, many) => !n ? '' : n === 1 ? one : n === 2 ? two : `${n} ${n <= 10 ? few : many}`;
     function moreHead(b) {
         const st = window.getClientMonthStats(b);
         const wait = [count(st.videos.waiting, 'فيديو واحد', 'فيديوهين', 'فيديوهات', 'فيديو'), count(st.images.waiting, 'صورة وحدة', 'صورتين', 'صور', 'صورة')].filter(Boolean).join(' و');
         return `<div class="sm-fw-more"><button type="button" class="sm-fw-btn" data-fw-home>→ كل العملاء</button>
             <div><h2>${esc(b.title)}</h2><p>شغل ${window.smPeriodLabel(b, st.year, st.month)}</p></div>
-            ${wait ? `<strong>⏳ ينتظر موافقة العميل: ${wait}</strong>` : ''}</div>`;
+            ${wait ? `<strong>⏳ ينتظر موافقة العميل: ${wait}</strong>` : ''}</div>${monthsHtml(b)}`;
     }
 
     window.smFollowHtml = function (list, pillsHtml) {

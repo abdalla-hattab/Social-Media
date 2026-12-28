@@ -7782,7 +7782,6 @@ function renderSocialSchedulerApp(activeBoard) {
             <div class="sm-main-content" style="padding: 24px 32px 16px 32px;">
                 <div style="flex: 1; display: flex; flex-direction: column; min-width: 0;">
                     ${window.isClientView ? '' : universalHeaderHtml}
-                    ${window.isClientView ? '' : window.generatePipelineHtml(activeBoard)}
                     <div class="sm-calendar-wrap ${window.isLiveModeActive ? 'sm-calendar-live-active' : ''}" style="flex: 1; overflow: visible; margin-bottom: 0;">
                         <div class="sm-calendar-header" style="flex-wrap: wrap; gap: 16px; justify-content: space-between;">
                             <div style="display: flex; align-items: center; gap: 24px; flex-wrap: wrap; justify-content: center;">

@@ -1,5 +1,5 @@
 /* الشاشة الأساس (follow.js): كل عميل بنسبتين، المشرف 2026-12-28 */
-html[data-fw="short"] .sm-app-wrapper > :not(:has(#smFollow)):not(.sm-ws-bar):not(#smWorkspaceView) { display: none !important; }
+html[data-fw] .sm-app-wrapper > :not(:has(#smFollow)):not(.sm-ws-bar):not(#smWorkspaceView) { display: none !important; }
 .sm-fw { width: 100%; display: flex; flex-direction: column; gap: 14px; align-items: stretch; direction: rtl; font-family: var(--font); color: #0d1324; }
 .sm-fw-line, .sm-fw-btn { font-family: inherit; }
 .sm-fw-btn:focus-visible, .sm-fw-line:focus-visible { outline: 3px solid #6c5cff; outline-offset: -3px; }
@@ -31,6 +31,22 @@ html.sm-fw-dragging, html.sm-fw-dragging * { cursor: grabbing !important; }
 .sm-fw-more h2 { margin: 0; font-size: 24px; font-weight: 700; line-height: 1.25; }
 .sm-fw-more p { margin: 0; font-size: 16px; color: #475569; }
 .sm-fw-more strong { padding: 8px 16px; border-radius: 12px; background: #ece9ff; color: #4a2fc4; font-size: 16px; font-weight: 700; }
+
+/* الشهور دوائر: الحلقة البرا اللي خلص، والجوا اللي انشر */
+.sm-fm-all { display: flex; flex-wrap: wrap; justify-content: center; gap: 24px 28px; padding: 34px 22px; border-radius: 30px; color: #F4F1FF; background: radial-gradient(52% 130% at 74% 0%, rgba(124, 77, 255, .34), transparent 64%), radial-gradient(40% 120% at 18% 100%, rgba(43, 217, 240, .15), transparent 62%), #06050D; }
+.sm-fm { position: relative; width: 196px; aspect-ratio: 1; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; background: radial-gradient(circle, #1c1638, #0b0919 72%); }
+.sm-fm.is-now { box-shadow: 0 0 0 1px rgba(200, 190, 255, .35), 0 16px 50px -8px rgba(124, 77, 255, .75); }
+.sm-fm > div { position: absolute; inset: 0; } .sm-fm > div.is-out { inset: 16px; }
+.sm-fm .is-done { --l: #9B78FF; } .sm-fm .is-out { --l: #2BD9F0; }
+.sm-fm svg { width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
+.sm-fm circle { fill: none; stroke: rgba(244, 241, 255, .15); stroke-width: 4; stroke-linecap: round; }
+.sm-fm circle.is-lit { stroke: var(--l); filter: drop-shadow(0 0 3px var(--l)); }
+.sm-fm circle.is-thin { stroke-width: 1.5; }
+.sm-fm h3 { margin: 0 0 4px; font-size: 19px; font-weight: 700; line-height: 1.3; }
+.sm-fm p { margin: 0; font-size: 16px; line-height: 1.45; color: #d9d2ff; }
+.sm-fm p.is-out { color: #a5eff9; }
+.sm-fm p b { font-size: 24px; font-weight: 700; color: #fff; font-variant-numeric: tabular-nums; }
+.sm-fm.is-none { opacity: .72; }
 
 /* لوحة العميل: ألوان المسارات الكبرى (BRAND.md)، #06050D و#7C4DFF ولمسة #2BD9F0 */
 button.sm-fw-line.is-open { background: #06050D; color: #F4F1FF; border-top-color: #06050D; }
@@ -123,6 +139,9 @@ button.sm-fw-line.is-open .sm-fw-unset { color: #B9A6FF; }
 @media (max-width: 700px) {
     .sm-fw-line { grid-template-columns: 112px minmax(0, 1fr) minmax(0, 1fr); gap: 12px; padding: 4px 12px; min-height: 46px; }
     .sm-fw-headrow { min-height: 38px; font-size: 17px; }
+    .sm-fm-all { gap: 18px 14px; padding: 24px 10px; border-radius: 26px; }
+    .sm-fm { width: 154px; } .sm-fm > div.is-out { inset: 13px; }
+    .sm-fm h3 { font-size: 16.5px; margin: 0; } .sm-fm p { font-size: 14.5px; line-height: 1.35; } .sm-fm p b { font-size: 21px; }
     .sm-fw-name { font-size: 15.5px; line-height: 1.3; }
     .sm-fw-pct { grid-template-columns: minmax(0, 1fr); gap: 5px; }
     .sm-fw-pct b { font-size: 19px; }
