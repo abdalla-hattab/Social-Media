@@ -51,7 +51,11 @@
             return `<div class="sm-fx-group"><h3>${title}</h3><div class="sm-fx-tiles">${tile(kind, 'need', 'المطلوب', known ? s.required : null, s.required, 0)}${tile(kind, 'done', 'خلص', s.done, s.required, s.posted || 0)}${tile(kind, 'out', 'انشر', s.posted || 0, s.required, 0)}</div></div>`;
         };
         const im = st.images, links = b.socialLinks || {};
-        const social = SM_TRACK_SOCIALS.filter(p => String(links[p.id] || '').trim()).map(p => `<button type="button" class="sm-fx-social" onclick="window.smOpenClientSocial(event, '${esc(b.id)}', '${p.id}')" aria-label="افتح ${p.name}">${p.svg}</button>`).join('');
+        // إنستغرام وتيك توك وسناب الناقص منها أحمر، وفيسبوك وإكس لبعدين فالناقص منها باهت
+        const social = SM_TRACK_SOCIALS.filter(p => p.id !== 'linkedin' || String(links[p.id] || '').trim()).map(p => {
+            const has = !!String(links[p.id] || '').trim(), later = p.id === 'facebook' || p.id === 'twitter', name = p.id === 'twitter' ? 'إكس' : p.name;
+            return `<button type="button" class="sm-fx-social${has ? '' : later ? ' is-later' : ' is-missing'}" onclick="window.smOpenClientSocial(event, '${esc(b.id)}', '${p.id}')" aria-label="${has ? `افتح ${name}` : `${name} ناقص، أضف الرابط`}" title="${has ? name : `${name} ناقص`}">${p.svg}</button>`;
+        }).join('');
         const cls = String(b.id) === leaving ? ' is-out' : fresh ? ' is-in' : '';
         return `<div class="sm-fx${cls}"${String(b.id) === leaving ? ' inert' : ''}><div class="sm-fx-clip"><div class="sm-fx-body">
             <div class="sm-fx-groups">${group('videos', 'فيديوهات')}${im.required || im.done || im.posted ? group('images', 'صور') : ''}</div>

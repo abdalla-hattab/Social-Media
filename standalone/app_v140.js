@@ -8312,7 +8312,8 @@ function renderSocialSchedulerApp(activeBoard) {
         });
 
         const header = document.createElement('h3');
-        header.textContent = 'إدارة روابط منصات التواصل';
+        const linksOwner = boards.find(b => b.id === activeBoardId);
+        header.textContent = linksOwner ? `روابط ${linksOwner.name || linksOwner.title || 'العميل'}` : 'إدارة روابط منصات التواصل';
         Object.assign(header.style, {
             margin: '0',
             fontSize: '18px',
@@ -8444,6 +8445,7 @@ function renderSocialSchedulerApp(activeBoard) {
             if (actualBoard) {
                 if (!actualBoard.socialLinks) actualBoard.socialLinks = {};
             }
+            const linksBefore = Object.assign({}, actualBoard && actualBoard.socialLinks);
             Object.keys(inputElements).forEach(platform => {
                 const val = inputElements[platform].value.trim();
                 if (val) {
@@ -8452,13 +8454,20 @@ function renderSocialSchedulerApp(activeBoard) {
                     if (actualBoard && actualBoard.socialLinks) delete actualBoard.socialLinks[platform];
                 }
             });
-            if (actualBoard && typeof window.saveState === 'function') window.saveState();
+            // الفريق: تنكتب الروابط اللي تغيرت بس، مو قائمة العملاء كلها
+            const listKey = actualBoard && !window.isClientView ? cloudBoards.findIndex(b => b && b.id === actualBoard.id) : -1;
+            if (listKey >= 0) {
+                const changed = {};
+                Object.keys(inputElements).forEach(platform => {
+                    const val = inputElements[platform].value.trim();
+                    if (val !== (linksBefore[platform] || '')) changed[`${listKey}/socialLinks/${platform}`] = val || null;
+                });
+                if (Object.keys(changed).length) db.ref('ai_social_lists').update(changed).catch(() => alert('الرابط ما انحفظ. تأكد من النت وجرب مرة ثانية.'));
+            } else if (actualBoard && typeof window.saveState === 'function') window.saveState();
             
             window.activePreviewPlatform = null;
             closeModal();
-            setTimeout(() => {
-                window.renderMainContent();
-            }, 210);
+            setTimeout(render, 210);
         };
 
         btnWrapper.appendChild(cancelBtn);
