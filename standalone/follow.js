@@ -150,7 +150,7 @@
         return `<div class="sm-fx${cls}"${String(b.id) === leaving ? ' inert' : ''}><div class="sm-fx-clip"><div class="sm-fx-body">
             <div class="sm-fx-groups">${group('videos')}${pics ? group('images') : ''}</div>
             ${scoresHtml(b, st, String(b.id) === leaving ? null : pick)}
-            <div class="sm-fx-foot"><div>${social}</div>${pics ? '' : `<button type="button" class="sm-fx-more" data-fx-photos>+ صور</button>`}<button type="button" class="sm-fx-more" data-fx-more>تفاصيل أكثر</button></div>
+            <div class="sm-fx-foot"><div>${social}</div><div class="sm-fx-acts">${pics ? '' : `<button type="button" class="sm-fx-more" data-fx-photos>+ صور</button>`}<button type="button" class="sm-fx-more" data-fx-more>تفاصيل أكثر</button><button type="button" class="sm-fx-more" data-fx-archive>أرشفة</button></div></div>
         </div></div></div>`;
     }
 
@@ -195,12 +195,13 @@
 
     document.addEventListener('click', e => {
         if (performance.now() < quietUntil) return; // الضغطة اللي تجي مع ترك العميل بعد السحب
-        const t = e.target.closest && e.target.closest('#smFollow :is([data-fw-client],[data-fw-home],[data-fw-manage],[data-fx-step],[data-fx-photos],[data-fx-score],[data-fx-more])');
+        const t = e.target.closest && e.target.closest('#smFollow :is([data-fw-client],[data-fw-home],[data-fw-manage],[data-fx-step],[data-fx-photos],[data-fx-score],[data-fx-more],[data-fx-archive])');
         if (!t) return;
         if (t.dataset.fxStep) return stepBy(t.dataset.fxKind, t.dataset.fxField, +t.dataset.fxStep);
         if ('fxPhotos' in t.dataset) { photos = open; repaint(); return; }
         if (t.dataset.fxScore) return choose(t.dataset.fxScore);
         if (t.dataset.fwClient) return toggle(t.dataset.fwClient);
+        if ('fxArchive' in t.dataset) return window.archiveSocialClient(open);
         if ('fxMore' in t.dataset) client = open;
         else if ('fwHome' in t.dataset) client = null;
         else manage = !manage;
@@ -371,6 +372,64 @@
         box.showModal();
         input.focus();
         input.select();
+    };
+    // الأرشيف (المشرف 2026-12-29: «كيف انا ابعده لما يكون واحد بطل مهم؟… او اني احطه ارشيف»): زر «أرشفة» تحت العميل يشيله من الشاشة
+    // وبياناته كلها تبقى، ويرجع من قائمة الشعار ← الأرشيف. تنكتب خانة العميل بس، مو القائمة كاملة
+    function setArchived(id, on) {
+        const k = cloudBoards.findIndex(b => b && String(b.id) === String(id));
+        if (k < 0 || !window.fullCloudDataLoaded) return null;
+        flush();
+        const at = on ? Date.now() : null, now = boards.find(b => String(b.id) === String(id)) || cloudBoards[k];
+        [now, cloudBoards[k]].forEach(b => { if (on) Object.assign(b, { isArchived: true, archivedAt: at }); else { delete b.isArchived; delete b.archivedAt; } });
+        if (on && open === String(id)) { open = leaving = stay = pick = photos = null; }
+        db.ref('ai_social_lists').update({ [`${k}/isArchived`]: on || null, [`${k}/archivedAt`]: at }).catch(() => alert('ما انحفظ. تأكد من النت وجرب مرة ثانية.'));
+        render();
+        return now;
+    }
+    let sayTimer = 0;
+    function say(text, undo) {
+        document.querySelectorAll('.sm-fx-say').forEach(x => x.remove());
+        const el = document.createElement('div');
+        el.className = 'sm-fx-say';
+        el.dir = 'rtl';
+        el.setAttribute('role', 'status');
+        el.innerHTML = `<span>${esc(text)}</span>${undo ? '<button type="button">تراجع</button>' : ''}`;
+        if (undo) el.querySelector('button').addEventListener('click', () => { el.remove(); undo(); });
+        document.body.appendChild(el);
+        clearTimeout(sayTimer);
+        sayTimer = setTimeout(() => el.remove(), 7000);
+    }
+    window.archiveSocialClient = id => {
+        const b = setArchived(id, true);
+        if (b) say(`«${b.title}» صار في الأرشيف`, () => window.restoreSocialClient(id));
+    };
+    window.restoreSocialClient = id => {
+        const b = setArchived(id, false);
+        if (b) say(`«${b.title}» رجع للشاشة`);
+    };
+    window.openClientArchive = function () {
+        document.querySelectorAll('.sm-fx-arc').forEach(x => x.remove());
+        const box = document.createElement('dialog');
+        box.className = 'sm-fx-link sm-fx-arc';
+        box.dir = 'rtl';
+        box.setAttribute('aria-labelledby', 'smArcTitle');
+        const fill = () => {
+            const list = boards.filter(b => b && b.type === 'social_scheduler' && b.isArchived).sort((a, b) => (b.archivedAt || 0) - (a.archivedAt || 0));
+            const day = at => { const d = new Date(at); return `${d.getDate()} ${MONTHS[d.getMonth()]}${d.getFullYear() === new Date().getFullYear() ? '' : ` ${d.getFullYear()}`}`; };
+            box.innerHTML = `<div class="sm-fx-arc-in"><button type="button" class="sm-fx-link-x" aria-label="إغلاق"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+                <h2 id="smArcTitle">الأرشيف</h2><p>${list.length ? 'بياناتهم كلها محفوظة' : 'ما فيه ولا عميل في الأرشيف'}</p>
+                <ul>${list.map(b => `<li><div><b>${esc(b.title)}</b>${b.archivedAt ? `<small>من ${day(b.archivedAt)}</small>` : ''}</div><button type="button" class="sm-fx-arc-del" data-del="${esc(b.id)}" aria-label="احذف ${esc(b.title)} نهائيا" title="حذف نهائي"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4.500h6V7M6.500 7l1 13h9l1-13M10 11v5M14 11v5"/></svg></button><button type="button" class="sm-fx-arc-back" data-back="${esc(b.id)}" aria-label="رجّع ${esc(b.title)}">رجّعه</button></li>`).join('')}</ul></div>`;
+        };
+        fill();
+        box.addEventListener('click', e => {
+            const back = e.target.closest('[data-back]'), del = e.target.closest('[data-del]');
+            if (e.target === box || e.target.closest('.sm-fx-link-x')) return box.close();
+            if (back) { const at = box.querySelector('ul').scrollTop; window.restoreSocialClient(back.dataset.back); fill(); box.querySelector('ul').scrollTop = at; box.querySelector('.sm-fx-link-x').focus({ preventScroll: true }); }
+            if (del) { const b = boards.find(x => String(x.id) === del.dataset.del); box.close(); if (b) window.promptSecureDelete(b.id, b.title); }
+        });
+        box.addEventListener('close', () => box.remove());
+        document.body.appendChild(box);
+        box.showModal();
     };
     // الجزء اللي ينزل ويطلع: في الجوال غير الكمبيوتر
     function scroller(el) {

@@ -93,7 +93,7 @@ button.sm-fw-line.is-open :is(.sm-fw-unset, .sm-fw-who small) { color: #B9A6FF; 
 .sm-fx-step:focus-visible { outline: none; } .sm-fx-step:focus-visible svg { box-shadow: 0 0 0 2px #F4F1FF; }
 .sm-fx-step:disabled { opacity: .28; cursor: default; pointer-events: none; }
 .sm-fx-foot { position: relative; display: flex; align-items: center; justify-content: center; gap: 26px; margin-top: 20px; }
-.sm-fx-foot > div { display: flex; gap: 8px; } .sm-fx-foot > div:empty { display: none; }
+.sm-fx-foot > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; } .sm-fx-foot > div:empty { display: none; }
 .sm-fx-social, .sm-fx-more { border: 0; background: rgba(200, 190, 255, .1); color: #C8BEFF; font-family: inherit; cursor: pointer; transition: background .18s, color .18s; }
 .sm-fx-social { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; }
 .sm-fx-more { white-space: nowrap; min-height: 44px; padding: 0 20px; border-radius: 22px; font-size: 15px; font-weight: 500; }
@@ -149,6 +149,21 @@ button.sm-fw-line.is-open :is(.sm-fw-unset, .sm-fw-who small) { color: #B9A6FF; 
 .sm-fx-link-save:hover { filter: brightness(1.12); }
 .sm-fx-link-save:disabled { opacity: .4; cursor: default; filter: none; }
 .sm-fx-link button:focus-visible { outline: 2px solid #F4F1FF; outline-offset: 2px; }
+/* الأرشيف: قائمة المؤرشفين، والشريط اللي يطلع تحت بعد الأرشفة */
+.sm-fx-arc { margin-top: 9vh; }
+.sm-fx-arc-in { position: relative; display: flex; flex-direction: column; max-height: 78vh; padding: 28px 20px 20px; box-sizing: border-box; }
+.sm-fx-arc h2, .sm-fx-arc p { text-align: center; } .sm-fx-arc h2 { margin-top: 0; }
+.sm-fx-arc ul { list-style: none; margin: 0; padding: 0; overflow-y: auto; overscroll-behavior: contain; }
+.sm-fx-arc li { display: flex; align-items: center; gap: 6px; padding: 10px 6px; border-top: 1px solid rgba(200, 190, 255, .14); }
+.sm-fx-arc li > div { flex: 1; min-width: 0; } .sm-fx-arc li b { display: block; font-size: 18px; font-weight: 600; line-height: 1.4; } .sm-fx-arc li small { font-size: 14px; color: #C8BEFF; }
+.sm-fx-arc-back, .sm-fx-arc-del { border: 0; height: 44px; border-radius: 22px; font-family: inherit; cursor: pointer; transition: background .18s, color .18s; }
+.sm-fx-arc-back { padding: 0 20px; background: linear-gradient(120deg, #7C4DFF, #5a34d6); color: #fff; font-size: 16px; font-weight: 600; } .sm-fx-arc-back:hover { filter: brightness(1.12); }
+.sm-fx-arc-del { width: 44px; background: none; color: rgba(200, 190, 255, .6); display: grid; place-items: center; } .sm-fx-arc-del svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.sm-fx-arc-del:hover { background: rgba(255, 77, 102, .16); color: #ff8a9b; }
+.sm-fx-say { position: fixed; z-index: 2147483000; inset-inline: 0; bottom: calc(24px + env(safe-area-inset-bottom)); width: max-content; max-width: calc(100vw - 32px); margin: 0 auto; display: flex; align-items: center; gap: 14px; padding: 8px 22px; min-height: 52px; box-sizing: border-box; border-radius: 26px; background: #0b0919; box-shadow: inset 0 0 0 1px rgba(200, 190, 255, .3), 0 20px 50px -12px rgba(11, 9, 25, .6); color: #F4F1FF; font-size: 17px; }
+.sm-fx-say button { height: 44px; padding: 0 18px; margin-inline-end: -14px; border: 0; border-radius: 22px; background: rgba(200, 190, 255, .16); color: #fff; font-family: inherit; font-size: 16px; font-weight: 600; cursor: pointer; } .sm-fx-say button:hover { background: rgba(200, 190, 255, .3); }
+.sm-fx-say button:focus-visible { outline: 2px solid #F4F1FF; outline-offset: 2px; }
+.sm-hero-link--archive svg { color: #64748b; }
 
 @media (prefers-reduced-motion: no-preference) {
     .sm-fx.is-in { animation: smFxOpen .42s cubic-bezier(.2, .8, .2, 1); }
@@ -184,7 +199,7 @@ button.sm-fw-line.is-open :is(.sm-fw-unset, .sm-fw-who small) { color: #B9A6FF; 
     .sm-fx-tile { --y: -10px; grid-template-columns: 29px minmax(0, 1fr) 29px; padding-top: 10px; border-radius: 22px; }
     .sm-fx-tile > span { padding-bottom: 9px; font-size: 14px; }
     .sm-fx-dial { margin: 0 0 4px; }
-    .sm-fx-foot { flex-direction: column; gap: 14px; margin-top: 18px; } .sm-fx-foot > div { gap: 12px; }
+    .sm-fx-foot { flex-direction: column; gap: 14px; margin-top: 18px; } .sm-fx-foot > div { gap: 12px; } .sm-fx-foot > .sm-fx-acts { gap: 8px; } .sm-fx-acts .sm-fx-more { padding: 0 17px; }
     .sm-fx-dial b { font-size: 25px; }
     .sm-fx-dial circle { stroke-width: 6; }
     .sm-fx-step { padding-left: 3px; } .sm-fx-step[data-fx-step="1"] { padding-right: 3px; }
