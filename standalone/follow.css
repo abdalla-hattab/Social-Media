@@ -23,6 +23,8 @@ html.sm-fw-dragging, html.sm-fw-dragging * { cursor: grabbing !important; }
 .sm-fw-pct b { grid-column: 1; grid-row: 1; font-size: 24px; font-weight: 700; line-height: 1; }
 .sm-fw-pct i { grid-column: 2; height: 16px; border-radius: 99px; background: #e6e9f0; overflow: hidden; }
 .sm-fw-pct u { display: block; height: 100%; border-radius: 99px; background: var(--c); }
+.sm-fw-pct.is-warn b { color: #a85400; }
+.sm-fw-pct.is-warn i { background: #fdebd3; }
 .sm-fw-pct.is-risk b { color: #c01726; }
 .sm-fw-pct.is-risk i { background: #fbdadd; }
 .sm-fw-unset { grid-column: 2 / 4; font-size: 17px; color: #526075; }
@@ -57,6 +59,7 @@ button.sm-fw-line.is-open { background: #06050D; color: #F4F1FF; border-top-colo
 button.sm-fw-line.is-open i { background: rgba(244, 241, 255, .14); }
 button.sm-fw-line.is-open .is-risk { --c: #ff5c72; }
 button.sm-fw-line.is-open .is-risk b { color: #ff8b9a; }
+button.sm-fw-line.is-open .is-warn b { color: #ffb45c; }
 button.sm-fw-line.is-open .is-good, button.sm-fw-line.is-open .is-done { --c: #3ddc84; }
 button.sm-fw-line.is-open :is(.sm-fw-unset, .sm-fw-who small) { color: #B9A6FF; }
 .sm-fx { display: grid; grid-template-rows: 1fr; background: #06050D; color: #F4F1FF; }

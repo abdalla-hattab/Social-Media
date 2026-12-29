@@ -6068,7 +6068,9 @@ window.getClientMonthStats = function(board, at) {
     const nowIndex = period.y * 12 + period.m;
     const timePct = monthIndex < nowIndex ? 100 : (monthIndex > nowIndex ? 0 : Math.max(0, Math.min(100, Math.round((now - period.start) / (period.end - period.start) * 100))));
     let health = 'unset';
-    if (pct !== null) health = pct >= 100 ? 'done' : (pct >= timePct - 15 ? 'good' : (pct >= timePct - 35 ? 'warn' : 'risk'));
+    // لون واحد للعمودين: أخضر = على الوقت، برتقالي = متأخر بس فوق النص، أحمر = أقل من نص اللي لازم يكون خلص لليوم
+    const paceOf = p => p >= 100 ? 'done' : p >= timePct - 15 ? 'good' : (p >= timePct - 35 || p >= timePct / 2) ? 'warn' : 'risk';
+    if (pct !== null) health = paceOf(pct);
     const healthLabel = { done: 'خلص ✓', good: 'ماشي كويس', warn: 'متأخر شوي', risk: 'خطر', unset: 'المطلوب مش محدد' }[health];
     // Posting (supervisor 2026-12-16): how much of this month's work already went out on the client's accounts
     const counted = videos.posted !== null || images.posted !== null;
@@ -6076,11 +6078,10 @@ window.getClientMonthStats = function(board, at) {
         // Made but the client hasn't approved it yet: not a posting delay, as long as the month isn't over
         s.waiting = s.approved === null ? 0 : Math.max(0, s.done - Math.max(s.approved, s.posted || 0));
     });
-    const share = add => Math.round([videos, images].reduce((n, s) => n + Math.min((s.posted || 0) + add * s.waiting, s.required), 0) / reqTotal * 100);
-    const postPct = counted && reqTotal ? share(0) : null;
-    const postFair = postPct === null ? null : share(monthIndex < nowIndex ? 0 : 1);
+    const postPct = counted && reqTotal ? Math.round([videos, images].reduce((n, s) => n + Math.min(s.posted || 0, s.required), 0) / reqTotal * 100) : null;
     let postHealth = 'unset';
-    if (postPct !== null) postHealth = postPct >= 100 ? 'done' : (postFair >= timePct - 15 ? 'good' : (postFair >= timePct - 35 ? 'warn' : 'risk'));
+    // اللون على اللي نزل فعلا، حتى لو الباقي ينتظر موافقة العميل (المشرف 2026-12-29: 60% ما تطلع خضراء)
+    if (postPct !== null) postHealth = paceOf(postPct);
     const postLabel = { done: 'انشر كله ✓', good: 'النشر ماشي', warn: 'النشر متأخر شوي', risk: 'النشر متأخر', unset: counted ? 'المطلوب مش محدد' : 'النشر لسه ما انحسب' }[postHealth];
     const waiting = videos.waiting + images.waiting;
     return { videos, images, total, state, year, month, pct, timePct, health, healthLabel, postPct, postHealth, postLabel, waiting };
