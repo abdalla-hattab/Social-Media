@@ -58,9 +58,9 @@
         const b = bump.startsWith(`${kind}|${field}|`) ? ` class="${bump.endsWith('-1') ? 'is-down' : 'is-up'}"` : '';
         return `<div class="sm-fx-tile is-${field}" role="group" aria-label="${label}">${btn(-1)}<div class="sm-fx-dial">${ring(need, field === 'need' ? 0 : n || 0)}<b${b}>${n === null ? '؟' : n}</b></div>${btn(1)}<span>${label}</span></div>`;
     }
-    // تقييم كل منصة من 100 (المشرف 2026-12-28: «عشان نكون عارفين دائما كل منصة فين واصلة وايش اللي باقي لها عشان تصير 100%»).
-    // الفيديوهات 40 تنحسب حية: كم انشر على المنصة نفسها (platformPosted) من المطلوب. والباقي ينقرأ من الحساب بعد ما ينفتح
-    // وينحفظ في platformScores: {البند: [كم أخذ، وش الناقص]}، وبند مو موجود = ما انشاف. الأداة: scripts/social_platform_score.py في العقل
+    // هيكلة كل منصة من 100 (المشرف 2026-12-28: «عشان نكون عارفين دائما كل منصة فين واصلة وايش اللي باقي لها عشان تصير 100%»).
+    // النشر مو من النسبة (المشرف 2026-12-29: «النسبة هذه هي الهيكلة، والنشر هذه حاجة تانية»)، ينكتب تحتها «تم نشر 5 من 7».
+    // البنود تنقرأ من الحساب بعد ما ينفتح وتنحفظ في platformScores: {البند: [كم أخذ، وش الناقص]}، وبند مو موجود = ما انشاف. الأداة: scripts/social_platform_score.py في العقل
     // المتوصل بس يطلع له مربع (المشرف 2026-12-28: «اللي متوصل بتحط التقييم حقك عليه، اللي مش متوصل ما بتحط»)
     const RATED = ['instagram', 'tiktok', 'snapchat', 'facebook', 'twitter'];
     const linked = (b, id) => !!String((b.socialLinks || {})[id] || '').trim();
@@ -76,14 +76,11 @@
     function scoreOf(b, st, id) {
         const s = (b.platformScores || {})[id];
         if (!s || !s.items) return { n: null, left: [] };
-        const rows = [], need = st.videos.required;
-        if (need) {
-            const out = outOn(b, st, id);
-            rows.push([40, Math.round(Math.min(1, out / need) * 40), `الفيديوهات: تم نشر ${out} من ${need}`]);
-        }
+        const rows = [];
         // سناب ما فيه أغلفة فيديوهات، وفيسبوك وإكس فيهم صورة غلاف فوق بدل الهايلايت
         const page = id === 'facebook' || id === 'twitter';
         Object.keys(PARTS).filter(k => k === 'covers' ? id !== 'snapchat' : k === 'banner' ? page : k !== 'highlights' || !page).forEach(k => {
+            if (/^ما فيه فيديوهات/.test((s.items[k] || [])[1] || '')) return; // بند ما ينعمل إلا بعد أول نشر، فما ينقص من الهيكلة
             const it = s.items[k], full = PARTS[k][1], title = k === 'highlights' && id === 'tiktok' ? 'الفيديوهات المثبتة' : PARTS[k][0];
             rows.push(it ? [full, +it[0] || 0, it[1] ? `${title}: ${it[1]}` : title] : [0, null, `${title}: ما انشاف لسه`]);
         });
@@ -116,12 +113,12 @@
         const site = id => SM_TRACK_SOCIALS.find(x => x.id === id);
         const card = id => {
             const { n } = scoreOf(b, st, id), name = siteName(id), need = st.videos.required, out = outOn(b, st, id), pics = !hasPics(st) ? '' : PICS.includes(id) ? [outOn(b, st, id, 'images'), st.images.required] : [], story = anyStory ? storiesOn(b, st, id) : null, tone = n === null ? 'none' : n >= 85 ? 'good' : n >= 60 ? 'warn' : 'risk';
-            return `<button type="button" class="sm-fx-score is-${tone}" data-fx-score="${id}" aria-expanded="${on === id}" oncontextmenu="event.preventDefault(); window.smEditSocialLink('${esc(b.id)}', '${id}')" aria-label="${name}: ${n === null ? 'ما تقيّم لسه' : `${n} من 100`}، تم نشر ${out}${need ? ` من ${need}` : ''} فيديو${pics && pics.length ? ` و${pics[0]} صور` : ''}${story ? ` و${story} ستوري` : ''}"><span class="sm-fx-ring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44"/>${n ? `<circle class="is-lit" cx="50" cy="50" r="44" pathLength="100" stroke-dasharray="${n} 100"/>` : ''}</svg><b>${n === null ? '؟' : `${n}%`}</b></span><span class="sm-fx-sinfo"><span class="sm-fx-sname">${site(id).svg}<span>${name}</span></span><span class="sm-fx-outs"><small>تم نشر</small><span class="sm-fx-out${need && out >= need ? ' is-full' : ''}"><b>${out}</b><i>${need ? ` من ${need}` : ''}</i> فيديو</span>${!pics ? '' : pics.length ? `<span class="sm-fx-out${pics[1] && pics[0] >= pics[1] ? ' is-full' : ''}"><b>${pics[0]}</b><i>${pics[1] ? ` من ${pics[1]}` : ''}</i> ${pics[1] > 10 ? 'صورة' : 'صور'}</span>` : '<span class="sm-fx-out is-none">بدون صور</span>'}${story === null ? '' : story ? `<span class="sm-fx-out"><b>${story}</b> ستوري</span>` : '<span class="sm-fx-out is-none">بدون ستوري</span>'}</span><span class="sm-fx-go" aria-hidden="true">${n === 100 ? 'كامل' : 'الباقي'}<svg viewBox="0 0 24 24"><path d="M6 9.5l6 6 6-6"/></svg></span></span></button>`;
+            return `<button type="button" class="sm-fx-score is-${tone}" data-fx-score="${id}" aria-expanded="${on === id}" oncontextmenu="event.preventDefault(); window.smEditSocialLink('${esc(b.id)}', '${id}')" aria-label="${name}: ${n === null ? 'ما تقيّم لسه' : `${n} من 100`}، تم نشر ${out}${need ? ` من ${need}` : ''} فيديو${pics && pics.length ? ` و${pics[0]} صور` : ''}${story ? ` و${story} ستوري` : ''}"><span class="sm-fx-ring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44"/>${n ? `<circle class="is-lit" cx="50" cy="50" r="44" pathLength="100" stroke-dasharray="${n} 100"/>` : ''}</svg><b${n === 100 ? ' class="is-100"' : ''}>${n === null ? '؟' : `${n}%`}</b></span><span class="sm-fx-sinfo"><span class="sm-fx-sname">${site(id).svg}<span>${name}</span></span><span class="sm-fx-outs"><small>تم نشر</small><span class="sm-fx-out${need && out >= need ? ' is-full' : ''}"><b>${out}</b><i>${need ? ` من ${need}` : ''}</i> فيديو</span>${!pics ? '' : pics.length ? `<span class="sm-fx-out${pics[1] && pics[0] >= pics[1] ? ' is-full' : ''}"><b>${pics[0]}</b><i>${pics[1] ? ` من ${pics[1]}` : ''}</i> ${pics[1] > 10 ? 'صورة' : 'صور'}</span>` : '<span class="sm-fx-out is-none">بدون صور</span>'}${story === null ? '' : story ? `<span class="sm-fx-out"><b>${story}</b> ستوري</span>` : '<span class="sm-fx-out is-none">بدون ستوري</span>'}</span><span class="sm-fx-go" aria-hidden="true">${n === 100 ? 'كامل' : 'الباقي'}<svg viewBox="0 0 24 24"><path d="M6 9.5l6 6 6-6"/></svg></span></span></button>`;
         };
         let left = '';
         if (on) {
             const { n, at, left: rows } = scoreOf(b, st, on), day = String(at || '').split('-').map(Number);
-            left = `<div class="sm-fx-left" role="region" aria-label="باقي على ${siteName(on)}"><h4>${n === 100 ? `${siteName(on)} كامل ✓` : n === null ? `${siteName(on)}: ما تقيّم لسه` : `باقي على ${siteName(on)} لين 100%`}</h4>
+            left = `<div class="sm-fx-left" role="region" aria-label="باقي على ${siteName(on)}"><h4>${n === 100 ? `هيكلة ${siteName(on)} كاملة ✓` : n === null ? `${siteName(on)}: ما تقيّم لسه` : `باقي على ${siteName(on)} لين 100%`}</h4>
                 ${rows.map(r => `<p><span>${esc(r.text)}</span><b${r.add === null ? ' class="is-none"' : ''}>${r.add === null ? '؟' : `+${r.add}`}</b></p>`).join('')}
                 <div><button type="button" class="sm-fx-more" onclick="window.smOpenClientSocial(event, '${esc(b.id)}', '${on}')">افتح الحساب</button>${day[2] ? `<small>آخر تقييم: ${day[2]} ${MONTHS[day[1] - 1]}</small>` : ''}</div></div>`;
         }

@@ -113,7 +113,7 @@ button.sm-fw-line.is-open :is(.sm-fw-unset, .sm-fw-who small) { color: #B9A6FF; 
 .sm-fx-ring { position: relative; flex: none; width: 72px; height: 72px; display: grid; place-items: center; }
 .sm-fx-ring svg { position: absolute; inset: 0; transform: rotate(-90deg); overflow: visible; }
 .sm-fx-ring circle { fill: none; stroke: rgba(244, 241, 255, .16); stroke-width: 7; } .sm-fx-ring circle.is-lit { stroke: var(--l); stroke-linecap: round; }
-.sm-fx-ring b { position: relative; font-size: 21px; font-weight: 700; direction: ltr; font-variant-numeric: tabular-nums; }
+.sm-fx-ring b { position: relative; font-size: 21px; font-weight: 700; direction: ltr; font-variant-numeric: tabular-nums; } .sm-fx-ring b.is-100 { transform: scale(.82); }
 .sm-fx-sinfo { display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0; }
 .sm-fx-out { font-size: 15px; line-height: 20px; font-weight: 500; color: #CFC8EE; white-space: nowrap; } .sm-fx-out i { font-style: normal; } .sm-fx-out b { font-size: 19px; font-weight: 700; color: #F4F1FF; } .sm-fx-out.is-full, .sm-fx-out.is-full b { color: #3ddc84; }
 .sm-fx-outs { display: flex; flex-direction: column; align-items: center; margin-top: 2px; } .sm-fx-outs small { font-size: 12.5px; line-height: 18px; color: #A79FD0; } .sm-fx-out.is-none { font-size: 13px; color: #8F88B5; } .sm-fx-outs .sm-fx-out { height: 20px; line-height: 20px; } .sm-fx-outs .sm-fx-out b { line-height: 1; }
